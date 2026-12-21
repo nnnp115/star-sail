@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星帆物语 · 港城漫步</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230d2034' d='M0 0H32V32H0Z'/%3E%3Cpath fill='%23ffd892' d='M16 0L20 12L32 16L20 20L16 32L12 20L0 16L12 12Z'/%3E%3C/svg%3E">
+<meta name="theme-color"  content="#081725">
+<meta name="description" content="跟随里昂船长，在三座港城步行探访、买卖货物，驾驶星帆号出海。中文像素航海冒险游戏。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="shell">
+<header>
+ <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true" width="54" height="54"><g fill="none" stroke="#ac7837"><circle cx="32" cy="32" r="23" stroke-width="2"/><circle cx="32" cy="32" r="19" stroke-dasharray="2 4"/></g>
+ <g id="point"><path fill="#f0b556" d="M31 31L13 13L24 30Z"/><path fill="#966442" d="M32 32L13 13L30 24Z"/><path fill="#ffe29a" d="M32 32L24 24L32 0Z"/><path fill="#d79533" d="M32 32L40 24L32 0Z"/></g><use href="#point" transform="rotate(90 32 32)"/><use href="#point" transform="rotate(180 32 32)"/><use href="#point" transform="rotate(270 32 32)"/><path fill="#0c223a" stroke="#fdd582" stroke-width="2" d="M32 21L43 32L32 43L21 32Z"/><path fill="#6ad5d4" d="M32 26L38 32L32 38L26 32Z"/></svg>
+ <div><h1>星帆物语</h1><small>STAR SAIL</small></div></div>
+ <nav id="utilities" aria-label="系统菜单"></nav>
+</header>
+<div id="play">
+ <section class="frame" id="world">
+ <div id="stage">
+  <div id="scenery"></div>
+  <canvas width="1536" height="1024" id="view" aria-label="港城地图，使用方向键或点击移动" tabindex="0"></canvas>
+  <div id="places"></div>
+  <div id="location"></div>
+  <div id="hint"></div>
+  <div id="toast" role="status"></div>
+  <div id="splash"><div>✦</div>正扬起风帆…</div>
+ </div></section>
+ <aside class="frame" id="panel">
+  <section id="captain"></section>
+  <div id="stats"></div>
+  <button id="quest" data-act="log"></button>
+  <div id="controls"></div>
+ </aside>
+</div>
+<footer>
+ <div id="tips"><span><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> 移动</span><span><kbd>E</kbd> 互动</span><span><kbd>Esc</kbd> 返回</span><span id="clickTip">点击场景自动前往</span></div>
+ <div id="saved"></div>
+</footer>
+</main>
+<dialog id="modal" aria-labelledby="heading"><div id="box"></div></dialog>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body></html>
