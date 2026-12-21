@@ -8,7 +8,7 @@ def read(name):
     return (base / name).read_text(encoding="utf-8")
 
 def build():
-    names = ['haven','north','amber','faces','rooms','sea']
+    names = ['haven','north','amber','faces','rooms','sea','machine']
     assets = {k:b64encode((base / (k+".webp")).read_bytes()).decode("ascii") for k in names}
     bootstrap = """
     window.STAR_ASSETS = {};
@@ -18,7 +18,7 @@ def build():
     }
     """ % json.dumps(assets,separators=(',',':'))
     html = read("index.html").replace('<link rel="stylesheet" href="style.css">','<style>'+read('style.css')+'</style>')
-    for filename in ['art.js','game.js']:
+    for filename in ['art.js','arcade.js','game.js']:
         js = read(filename)
         if filename=='art.js':
             js = bootstrap+js

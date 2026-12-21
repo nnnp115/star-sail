@@ -92,6 +92,7 @@ function doors(){
 }
 const guest=()=>S.room<0?point(496,548):point(768,541)
 const exitDoor=point(768,927)
+const cabinet=point(1085,647),stand=point(942,686)
 function marker(label,x,y,act,cls=''){
  return '<button class="place '+cls+'" style="left:'+x/15.36+'%;top:'+y/10.24+'%" data-act="'+act+'">'+label+'</button>'
 }
@@ -111,6 +112,10 @@ function scene(){
  h+=marker('···',guest().x,guest().y-120,'speak','person')
  }else{
  h+=marker(people[S.room].split(' · ')[0],768,360,'speak')
+ if(S.room===2&&!trip){
+   h+=marker('★ 游艺机',cabinet.x,390,'arcade','machine-label')
+   h+='<button id="cabinet" data-act="arcade" aria-label="使用酒馆游艺机" style="left:'+cabinet.x/15.36+'%;top:'+cabinet.y/10.24+'%"><img alt="" draggable="false" src="'+resource('machine')+'"></button>'
+ }
  h+=marker(lineIcon('exit')+'离开',768,1002,'leave','exit')
  }
  $('places').innerHTML=h;hud()
@@ -122,7 +127,7 @@ function show(title,body,ico='paper',wide=false){
  if(!dialog.open)dialog.showModal()
  $('box').scrollTop=0
 }
-function closeBox(){dialog.close();near='';trade=null;course=-1;keys.clear()}
+function closeBox(){arcade.close();dialog.close();near='';trade=null;course=-1;keys.clear()}
 function feedback(s){$('feedback').textContent=s;note(195)}
 function enter(i){
  S.room=i;S.player={x:768,y:818,dir:2};scene();save();note(330);note(493,.2,.04,.07)
@@ -178,11 +183,13 @@ function headTo(key){
  const [a,n]=key.split(':')
  if(a==='door')go(doors()[+n],key)
  if(a==='leave')go(exitDoor,key)
+ if(a==='arcade'&&S.room===2&&!trip)go(stand,key)
  if(a==='speak'){let q=guest();go(point(q.x,q.y+(S.room<0?85:144)),key)}
 }
 function perform(key){
  stop()
  if(key==='speak'){S.player.dir=2;talk(S.room<0?6:S.room)}
+ else if(key==='arcade'&&S.room===2&&!trip){S.player.dir=1;arcade.open()}
  else if(key==='leave')leave()
  else if(key.startsWith('door:'))enter(+key.split(':')[1])
 }
@@ -193,7 +200,8 @@ function interact(){
 }
 function proximity(){
  let p=S.player,found='',label=''
- if(dist(p,guest())<(S.room<0?116:164)){found='speak';label='交谈'}
+ if(S.room===2&&dist(p,cabinet)<209){found='arcade';label='使用游艺机'}
+ else if(dist(p,guest())<(S.room<0?116:164)){found='speak';label='交谈'}
  else if(S.room>=0){
  if(dist(p,exitDoor)<90){found='leave';label='离开'}
  }else doors().forEach((d,i)=>{if(dist(p,d)<97){found='door:'+i;label='进入'+shops[i]}})
@@ -289,7 +297,7 @@ function talk(i){
  if(job===1&&S.port===1)choices.push(opt('交付信件','deliver','+120 金币'))
  if(job===2&&S.port===0)choices.push(opt('交付 3 箱香料','spice','+260 金币'))
  choices.push(opt('查看航海日志','log'));break}
- case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3)];break
+ case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('去右侧的游艺机','arcade','金币游戏')];break
  case 3:msg='楼上能听见潮声。睡个好觉，明天再看行情吧。住宿还送两份早餐。';choices=[opt('休息一晚','rest','8 金币'),opt('帮厨一天','work','+18 金币')];break
  case 4:msg='星帆号的船体耐久还有 '+S.hull+'。每次出海前都要好好检查船板。';choices=[opt('修复船体','repair',repair?repair+' 金币':'已完好',!repair),opt('扩建货舱','expand',S.capacity<40?'加 5 格 · 160 金币':'已满级',S.capacity>=40),opt('亲手修船','patch','1 天 · +25 耐久',!repair)];break
  case 5:msg='航行每天消耗一份补给和两点耐久。海上可能遇到风浪，至少留 20 点耐久再走。';choices=[opt('选择目的港','sail'),opt('补满物资','refill',space?space*2+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
@@ -403,7 +411,7 @@ function showSave(){
  show('航海存档','<p>当前进度　<b>'+ports[S.port]+' · 第 '+S.day+' 天</b></p><div class="notice">手动存档<br>'+(s?ports[s.port]+' · 第 '+s.day+' 天 · '+s.money+' 金币':'<small>暂无存档</small>')+'</div>'+options(opt(s?'覆盖手动存档':'保存当前进度','store'),opt('读取手动存档','restore','›',!s),opt('重新开始','reset'))+'<p class="dim">自动保存与手动存档分别保存在本机当前浏览器中。清除网站数据将移除存档。</p>','log')
 }
 function help(){
- show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给、2 点耐久。海况可能改变航期。码头能补给，造船厂能修船，没钱可以打工。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 港城漫步　V0.3 重制版</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.3.html">下载单文件离线版</a>'),'log')
+ show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给、2 点耐久。海况可能改变航期。码头能补给，造船厂能修船，没钱可以打工。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 港城漫步　V0.3.1 酒馆游艺机</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.3.html">下载单文件离线版</a>'),'log')
 }
 function confirmLoad(key){
  if(key==='store'&&!load(SLOT))return storeGame()
@@ -439,6 +447,8 @@ function act(key){
  case 'log':log();break
  case 'help':help();break
  case 'door':case 'leave':case 'speak':headTo(key);break
+ case 'arcade':if(dialog.open)closeBox();headTo('arcade');break
+ case 'play':arcade.action(val);break
  case 'talk':talk(S.room<0?6:S.room);break
  case 'visit':visit(n);break
  case 'market':market();break
