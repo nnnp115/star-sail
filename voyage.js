@@ -12,6 +12,7 @@ const voyageUI=(()=>{
      '<div class="lookup"><input id="findPort" type="search" autocomplete="off" aria-label="搜索港口或国家" placeholder="搜索港名或国家">'+
      '<div><select id="region" aria-label="海域"><option value="">全部海域</option>'+regions.map(s=>'<option>'+s+'</option>').join('')+
      '</select><select id="kind" aria-label="港口类型"><option value="">全部港口</option><option>补给港</option><option>已到访</option><option>未到访</option></select></div></div>'+
+     btn(icon('sail')+'自由航行','free','primary free-go')+
      '<div id="found"></div><div id="portList"></div>'
    $('findPort').oninput=()=>filter(true)
    $('findPort').onkeydown=e=>{if(e.key==='Enter'&&ids.length&&!e.isComposing)destination(ids[0])}
@@ -74,8 +75,8 @@ const voyageUI=(()=>{
      '<div class="manifest"><div>所需补给 <b>'+r.days+' 份</b></div><div>船上现有 <b>'+S.supplies+' 份</b></div>'+
      (r.extra?'<div>加购 '+r.extra+' 份 <b>−'+r.cost+' 金币</b></div>':'')+'</div>'+
      (r.issue?'<div class="caution">'+r.issue+'</div>':'<div class="description">'+(r.days>=15?'远航装载额外干粮，预留一天应急补给。':'如遇风浪，绕行将多消耗一天补给。')+'</div>')+
-     '<div class="ship-actions">'+btn('比较货价','atlas:prices')+
-     (r.issue?btn('回港整备','backmap','primary'):btn(icon('sail')+(r.cost?'购粮并启航':'扬帆起航'),'depart','primary'))+'</div>'
+     '<div class="ship-actions">'+btn('比较货价','atlas:prices')+btn('标记并自由航行','free')+
+     (r.issue?btn('回港整备','backmap','primary'):btn(icon('sail')+(r.cost?'购粮并自动航行':'自动航行'),'depart','primary'))+'</div>'
    $('passage').scrollTop=0
    globe.frameRoute(r)
  }
@@ -93,7 +94,7 @@ const voyageUI=(()=>{
      '<div class="position-readout"><span id="locator"></span><span id="coords"></span></div>'+
      '<div class="sail-progress">'+icon('sail')+'<strong id="progress">0%</strong></div>'+
      '<progress id="journey" value="0" max="1"></progress><p class="loc" id="remaining"></p>'+
-     '<p class="description">'+(trip.choice?{help:'渔船已脱险，耽搁一天。',pass:'巡逻船前去救援，继续航行。',storm:'驶出风暴，耐久额外损耗 10。',detour:'绕开风暴，航程增加一天。'}[trip.choice]:'星帆号已离岸，沿海图上的航线前进。')+'</p>'+
+     '<p class="description">'+(trip.report||'星帆号已离岸，沿海图上的航线前进。')+'</p>'+
      btn('快进','skip','primary')
  }
  function control(key){
@@ -125,30 +126,30 @@ function depart(){
  const r=navigation.plan(S.port,j)
  if(r.issue)return voyageUI.preview(r)
  closeBox();note(330,.65);note(493,.67,.065,.28)
- trip={route:r,to:j,progress:0,choice:null,phase:'sail',n:r.days}
+ trip={route:r,to:j,progress:0,choice:null,phase:'sail',n:r.days,threshold:.24+Math.random()*.51}
  globe.frameRoute(r);voyageUI.sailing()
 }
 function eventAtSea(){
- trip.phase='event'
- const spare=S.supplies+trip.route.extra>trip.n
- if(S.voyages%2===0){
- show('海上相遇','<div class="speech">'+face(7)+'<p>一艘渔船的缆绳断了。船员正挥着红布求救，我们要停下来帮忙吗？</p></div>'+options(opt('停船帮忙','choice:help','多用 1 天 · 声望 +8',!spare),opt('指引附近的巡逻船','choice:pass','维持航程')),'anchor')
- }else{
- show('风暴来临','<div class="speech">'+face(6)+'<p>西边的乌云追上来了！船长，是要减速绕开风暴，还是迎着浪头冲过去？</p></div>'+options(opt('收帆绕行','choice:detour','多用 1 天',!spare),opt('顶风前进','choice:storm','耐久 −10')),'sail')
- }
+ const pos=navigation.position(trip.route.path,trip.progress)
+ pos.x=navigation.wrap(pos.x)
+ encounters.present(encounters.choose(pos,Math.floor(trip.n*trip.progress),S.lastEncounter))
 }
-function continueTrip(choice){closeBox();trip.choice=choice;trip.phase='sail';voyageUI.sailing()}
 function arrive(){
- const {choice,to,n,route}=trip
- const delay=Number(choice==='help'||choice==='detour'),food=n+delay
- S.day+=food;S.supplies=Math.max(0,S.supplies+route.extra-food);S.money-=route.cost
- S.hull=Math.max(0,S.hull-route.wear-(choice==='storm'?10:0))
+ const {to,n,route,effect:e={},report}=trip
+ const delay=e.days||0,food=n+delay
+ S.day+=food;S.supplies=clamp(S.supplies+route.extra-food+(e.food||0),0,15)
+ S.money+=-route.cost+(e.money||0)
+ S.hull=Math.max(0,S.hull-route.wear+(e.hull||0))
+ S.rep+=2+(e.rep||0);S.voyages++
+ if(e.lime)S.lime+=e.lime
+ S.lastEncounter=trip.lastEncounter
+ if(report)entry(report)
  const first=!S.visited.includes(to)
- S.rep+=2+(choice==='help'?8:0)+(first&&to>=3?3:0);S.voyages++
+ if(first&&to>=3)S.rep+=3
  S.port=to;if(first)S.visited.push(to)
  S.player={x:756,y:744,dir:2};S.room=-1
  const text=(first&&to>=3?'首次到访':'抵达')+ports[to]+' · '+route.miles+' 海里 · '+food+' 天'
- entry(text+'。'+(route.cost?'途中补给支出 '+route.cost+' 金币。':'')+(choice==='help'?'渔民向你致谢，声望额外 +8。':choice==='storm'?'风浪额外损耗 10 点耐久。':''))
+ entry(text+'。'+(route.cost?'途中补给支出 '+route.cost+' 金币。':''))
  trip=null;voyageUI.close();scene();update();toast(text);chime()
 }
 // 航行时报告最近的锚地，使用跨换日线的经差。
@@ -166,9 +167,10 @@ function reportPosition(){
  $('chartDay').textContent='第 '+(S.day+Math.floor(trip.n*trip.progress))+' 天'
 }
 function shipTick(dt){
+ if(trip.manual)return helm.tick(dt)
  if(trip.phase==='sail'){
    trip.progress=Math.min(1,trip.progress+dt/(reduced?1.5:5+Math.min(8,trip.n/7)))
-   if(trip.progress>=.48&&!trip.choice){trip.progress=.5;eventAtSea()}
+   if(trip.progress>=trip.threshold&&!trip.choice){trip.progress=trip.threshold;eventAtSea()}
    else if(trip.progress>=1){arrive();return}
    const percent=Math.round(trip.progress*100)+'%'
    if($('progress').textContent!==percent || !$('coords').textContent){

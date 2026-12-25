@@ -317,7 +317,7 @@ function talk(i){
  case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('去右侧的游艺机','arcade','金币游戏')];break
  case 3:msg='楼上能听见潮声。睡个好觉，明天再看行情吧。住宿还送两份早餐。';choices=[opt('休息一晚','rest','8 金币'),opt('帮厨一天','work','+18 金币')];break
  case 4:msg='星帆号的船体耐久还有 '+S.hull+'。每次出海前都要好好检查船板。';choices=[opt('修复船体','repair',repair?repair+' 金币':'已完好',!repair),opt('扩建货舱','expand',S.capacity<40?'加 5 格 · 160 金币':'已满级',S.capacity>=40),opt('亲手修船','patch','1 天 · +25 耐久',!repair)];break
- case 5:msg=(depotRate()===1?'这里是补给港，干粮只收半价。':'')+'航行每天消耗一份补给。出航前可以加购干粮，记得检查船体耐久。';choices=[opt('选择目的港','sail'),opt('补满物资','refill',space?space*depotRate()+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
+ case 5:msg=(depotRate()===1?'这里是补给港，干粮只收半价。':'')+'航行每天消耗一份补给。出航前可以加购干粮，记得检查船体耐久。';choices=[opt('选择目的港','sail'),opt('自由航行','free','亲自掌舵'),opt('补满物资','refill',space?space*depotRate()+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
  case 6:msg='我是伊芙，正在为这片海域绘图。第一次出海？先去总督府接封信，再去交易所挑几箱特产。';choices=[opt('查看海图','map'),opt('请教航行方法','help')];break
  }
  speech(i,msg,options(...choices,back))
@@ -355,17 +355,35 @@ function rumor(){
 
 function showSave(){
  const s=load(SLOT)
- show('航海存档','<p>当前进度　<b>'+ports[S.port]+' · 第 '+S.day+' 天</b></p><div class="notice">手动存档<br>'+(s?ports[s.port]+' · 第 '+s.day+' 天 · '+s.money+' 金币':'<small>暂无存档</small>')+'</div>'+options(opt(s?'覆盖手动存档':'保存当前进度','store'),opt('读取手动存档','restore','›',!s),opt('重新开始','reset'))+'<p class="dim">自动保存与手动存档分别保存在本机当前浏览器中。清除网站数据将移除存档。</p>','log')
+ const where=state=>state.sea?'海上 · 离'+ports[state.port]+'已航行 '+Math.round(state.sea.miles)+' 海里':ports[state.port]
+ show('航海存档','<p>当前进度　<b>'+where(S)+' · 第 '+S.day+' 天</b></p><div class="notice">手动存档<br>'+(s?where(s)+' · 第 '+s.day+' 天 · '+s.money+' 金币':'<small>暂无存档</small>')+'</div>'+options(opt(s?'覆盖手动存档':'保存当前进度','store'),opt('读取手动存档','restore','›',!s),opt('重新开始','reset'))+'<p class="dim">自动保存与手动存档分别保存在本机当前浏览器中。清除网站数据将移除存档。</p>','log')
 }
 function help(){
- show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 环球航路　V0.4</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.4.html">下载单文件离线版</a>'),'log')
+ show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>自由航行</b><br>从海图或码头选择自由航行。用方向键、WASD 或八向舵盘改向，松开后保持航向。点海面可沿直线驶向该点，途经陆地会收帆。空格收放帆，M 标记目的港，E 靠港。雾中和无风带航速降低。</p><p><b>船务</b><br>出发港可购买远航干粮、船猫和青柠汁。每航行一天消耗一份干粮，每两天扣一点耐久。海上自动保存，遇险时可请求拖航。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 自由航海　V0.5</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.5.html">下载单文件离线版</a>'),'log')
 }
 function confirmLoad(key){
  if(key==='store'&&!load(SLOT))return storeGame()
  const desc={store:'用当前进度覆盖旧的手动存档？',restore:'读取手动存档？当前自动进度会被替换。',reset:'从晴湾港重新开始？手动存档会保留。'}
  show('确认操作','<p>'+desc[key]+'</p>'+row(btn('取消','save'),btn('确认','confirm:'+key,'primary')),'log')
 }
-function storeGame(){if(save(SLOT)){closeBox();toast('已保存手动存档')}else feedback('保存失败，请允许浏览器存储网站数据。')}
+function storeGame(){
+ if(!save(SLOT))return feedback('保存失败，请允许浏览器存储网站数据。')
+ closeBox()
+ if(S.sea)helm.message('已保存手动存档')
+ else toast('已保存手动存档')
+}
+function loadConfirmed(val){
+ if(val==='store')return storeGame()
+ const progress=val==='reset'?blank():load(SLOT)
+ if(!progress)return feedback('没有可用的存档。')
+ closeBox()
+ if(S.sea)helm.exitSea()
+ else {trip=null;voyageUI.close()}
+ S=progress;scene()
+ if(S.sea){helm.enterSea();helm.message('已读取海上存档，当前已收帆')}
+ else toast(val==='reset'?'新的航程开始了':'已读取存档')
+ save()
+}
 function visit(i){
  closeBox();if(trip){trip=null;voyageUI.close();scene()}
  if(S.room===i){headTo('speak');return}
@@ -381,16 +399,24 @@ function act(key){
  else toast('可横屏游玩或添加到手机主屏幕')
  return
  }
+ if(!trip||trip.phase==='map'||trip.phase==='free'){
+   if(k==='save'){if(S.sea)helm.pause();return showSave()}
+   if(['store','restore','reset'].includes(k))return confirmLoad(k)
+   if(k==='confirm')return loadConfirmed(val)
+ }
+ if(trip?.manual){
+   if(k==='choice')encounters.resolve(val)
+   else if(k==='helm')helm.action(val)
+   else if(k==='atlas'&&trip.phase==='free')globe.control(val)
+   else if(k==='close'&&trip.phase==='free')closeBox()
+   else if(k==='help'&&trip.phase==='free'){helm.pause();help()}
+   return
+ }
  if(trip&&trip.phase!=='map'&&!['skip','choice'].includes(k))return
  note(420,.075,.03)
  switch(k){
  case 'close':if(trip?.phase==='map'&&!dialog.open)voyageUI.list();else closeBox();break
  case 'atlas':voyageUI.control(val);break
- case 'save':showSave();break
- case 'store':case 'restore':case 'reset':confirmLoad(k);break
- case 'confirm':
- if(val==='store')return storeGame()
- S=val==='reset'?blank():load(SLOT)||S;trip=null;voyageUI.close();closeBox();scene();save();toast(val==='reset'?'新的航程开始了':'已读取存档');break
  case 'cargo':cargo();break
  case 'log':log();break
  case 'help':help();break
@@ -407,11 +433,12 @@ function act(key){
  case 'deal':deal();break
  case 'rumor':rumor();break
  case 'map':case 'sail':chart();break
+ case 'free':helm.start(voyageUI.picked());break
  case 'course':destination(n);break
  case 'backmap':backMap();break
  case 'depart':depart();break
- case 'choice':continueTrip(val);break
- case 'skip':if(trip?.phase==='sail')trip.progress=trip.choice?1:.5;break
+ case 'choice':encounters.resolve(val);break
+ case 'skip':if(trip?.phase==='sail')trip.progress=trip.choice?1:trip.threshold;break
  default:service(k)
  }
 }
@@ -435,11 +462,17 @@ view.addEventListener('pointerdown',e=>{
  }
  go(p)
 })
-dialog.addEventListener('cancel',e=>{e.preventDefault();if(trip?.phase!=='event')closeBox()})
-dialog.addEventListener('click',e=>{if(e.target===dialog&&trip?.phase!=='event')closeBox()})
+dialog.addEventListener('cancel',e=>{e.preventDefault();if(!['event','distress'].includes(trip?.phase))closeBox()})
+dialog.addEventListener('click',e=>{if(e.target===dialog&&!['event','distress'].includes(trip?.phase))closeBox()})
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||dialog.open)return
  const k=e.key.toLowerCase()
+ if(trip?.manual){
+   if(e.target.closest('button')&&k==='enter')return
+   if([' ','enter','escape','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
+   if(!e.repeat)helm.keyboard(k)
+   return
+ }
  if(k==='escape'){
  if(trip?.phase==='map'){if(voyageUI.picked()>=0)voyageUI.list();else backMap()}
  else if(!trip&&S.room>=0)headTo('leave')
@@ -455,10 +488,10 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(!e.repeat)interact()
  }
 })
-window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
-window.addEventListener('blur',()=>keys.clear())
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);helm.release(k)})
+window.addEventListener('blur',()=>{keys.clear();helm.pause()})
 window.addEventListener('pagehide',()=>save())
-document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();save();ac?.suspend()}else if(!muted)ac?.resume()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();helm.pause();save();ac?.suspend()}else if(!muted)ac?.resume()})
 function render(dt){
  g.clearRect(0,0,1536,1024)
  if(trip){shipTick(dt);return}
@@ -490,6 +523,6 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 utilities();$('clickTip').insertAdjacentHTML('afterbegin',lineIcon('mouse'))
-scene();save();requestAnimationFrame(frame)
+scene();if(S.sea)helm.enterSea();save();requestAnimationFrame(frame)
 const images=['haven','rooms','faces','north','amber','sea'].map(k=>{let m=new Image();m.src=resource(k);return m})
 Promise.all([images[S.room>=0?1:[0,3,4][skin(S.port)]].decode(),images[2].decode()]).then(()=>$('splash').remove()).catch(()=>{$('splash').innerHTML='地图载入失败，请刷新页面。'})

@@ -109,11 +109,53 @@ function actor(g,x,y,id,dir,t,moving,scale=4,hero=false){
  g.restore()
 }
 
-function vessel(g,x,y,t,left){
+function vessel(g,x,y,t,left,wake=true){
  g.save();g.translate(x,y+5*Math.sin(t*4));g.scale(left?-5:5,5)
  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
- for(let i=0;i<10;i++)r(-14-(i*7+t*19)%28,i%5-1,7,1,i%3?'#bcf7ffad':'#fcfffb')
+ if(wake)for(let i=0;i<10;i++)r(-14-(i*7+t*19)%28,i%5-1,7,1,i%3?'#bcf7ffad':'#fcfffb')
  r(-14,-5,29,3,'#261325');r(-12,-2,24,3,'#3d2420');r(-11,-3,23,2,'#ac5325');r(-13,-5,27,1,'#ffc558');r(-5,-26,1,21,'#321728');r(6,-21,1,16,'#4d2918');r(-11,-26,7,3,'#ef4c28');r(-13,-25,3,2,'#ba2c26')
  for(let k=0;k<2;k++){const X=k?6:-5,Y=k?-19:-22;r(X-5,Y,12,1,'#5b2c13');for(let j=0;j<(k?11:14);j++){const p=Math.round(Math.sin(j*.24)*2);r(X+p-5,Y+j+1,10,1,j>10?'#e6b775':'#fff0c8');r(X+p-5,Y+j+1,2,1,'#c9814a');if(!k&&j>=3&&j<=8)r(X+p-(j===5?2:0),Y+j+1,j===5?5:1,1,'#c83b29')}}
+ g.restore()
+}
+
+// 自由航行时按八个航向绘制船首、船尾与斜向的甲板。桅杆始终竖直。
+function sailingShip(g,t,bearing){
+ const dir=Math.round(bearing/45)%8
+ if(dir===2||dir===6)return vessel(g,0,0,t,dir===6,false)
+ const front=dir>=3&&dir<=5,diagonal=dir%2
+ g.save();g.translate(0,5*Math.sin(t*4));g.scale(dir>4?-5:5,5)
+ const r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
+ const ink='#311d28',wood='#a64a26',gold='#ffc158',sail='#fff0c8',rust='#c83b29'
+ if(diagonal){
+   for(let i=-12;i<=12;i++){
+     const y=Math.round(i*(front ? .28 : -.28))-5,depth=Math.min(5,13-Math.abs(i))
+     r(i,y-depth,1,depth*2+1,ink)
+     r(i,y-depth+1,1,depth-1,'#d58139')
+     r(i,y,1,1,gold)
+     if(depth>1)r(i,y+1,1,depth-1,wood)
+   }
+ }else{
+   for(let i=0;i<13;i++){
+     const w=front?Math.min(7,14-i):Math.min(7,4+i,18-i)
+     r(-w,i-11,w*2+1,1,ink)
+     if(i<12)r(1-w,i-11,w*2-1,1,i<6?'#c37734':i===6||i===10?gold:wood)
+   }
+   if(front)r(0,-6,1,8,ink)
+   else for(let j=-4;j<=4;j+=4)r(j-1,-4,2,2,ink)
+ }
+ function mast(x,y,w,h,flag){
+   r(x,y-3,1,Math.max(1,-y-1),ink)
+   if(flag){r(x-6,y-3,6,3,'#ef4c28');r(x-8,y-2,3,2,rust)}
+   r(x-w-1,y,2*w+3,1,ink)
+   for(let i=-w;i<=w;i++){
+     const z=Math.round(i*i*2/(w*w))
+     r(x+i,y+1,1,h-z,i<1-w?'#c9814a':i<w?sail:'#f2ce87')
+     r(x+i,y+h-z,1,1,'#d59558')
+   }
+   if(flag){r(x,y+2,1,h-4,rust);r(x-2,y+Math.floor(h*.43),5,1,rust)}
+ }
+ if(diagonal&&!front)mast(6,-21,4,10,false)
+ mast(diagonal?-4:0,front?-24:-22,diagonal?6:8,front?12:13,true)
+ if(front)mast(diagonal?6:0,diagonal?-16:-12,diagonal?4:5,diagonal?10:6,false)
  g.restore()
 }

@@ -181,18 +181,83 @@ const globe=(()=>{
       }
     }
   }
+  let following=true
+  function centerShip(s,initial=false){
+    hover=-1;following=true;selection=null
+    camera(s.x,s.y,initial?10:Math.max(zoom,8))
+  }
+  function followShip(){
+    following=true
+    if(S.sea&&(zoom<4||Math.abs(px(S.sea.x)-w/2)>w*.35||Math.abs(ry(S.sea.y)-h/2)>h*.35))centerShip(S.sea)
+  }
+  function track(s){
+    if(!following)return
+    if(Math.abs(px(s.x)-w/2)>w*.22||Math.abs(ry(s.y)-h/2)>h*.21)camera(s.x,s.y,zoom)
+  }
+  function wake(s){
+    ctx.save()
+    ctx.beginPath()
+    let prev
+    for(const p of [...s.trail,s]){
+      const x=px(p.x),y=ry(p.y)
+      if(!prev||Math.abs(prev.x-x)>w/2)ctx.moveTo(x,y)
+      else ctx.lineTo(x,y)
+      prev={x,y}
+    }
+    ink(ctx,'#04273477',4);ctx.setLineDash([3,4]);ink(ctx,'#97fbef',2)
+    if(s.aim){
+      const x=px(s.x)+wrap(s.aim.x-s.x)*scale,y=ry(s.aim.y)
+      ctx.strokeStyle='#ffed9e';ctx.lineWidth=1.6;ctx.setLineDash([7,7])
+      line(ctx,px(s.x),ry(s.y),x,y);ctx.setLineDash([])
+      circle(ctx,x,y,6);ink(ctx,'#ffdf9a',2)
+      line(ctx,x-10,y,x+10,y);line(ctx,x,y-10,x,y+10)
+    }
+    ctx.restore()
+  }
+  function captain(s,small){
+    const x=px(s.x),y=ry(s.y)
+    const time=reduced?0:clock
+    if(s.fog){
+      const mist=ctx.createRadialGradient(x,y,10,x,y,Math.max(w/2,h/2))
+      mist.addColorStop(0,'#ccedea28');mist.addColorStop(1,'#c6d9dcdf')
+      ctx.fillStyle=mist;ctx.fillRect(0,0,w,h)
+    }
+    ctx.save();ctx.translate(x,y)
+    const a=s.angle*Math.PI/180,dx=Math.sin(a)/Math.cos(s.y*Math.PI/180),dy=-Math.cos(a)*stretch
+    const radius=small?29:42
+    circle(ctx,0,0,radius)
+    ctx.fillStyle='#072e402c';ctx.fill();ink(ctx,'#d7f3ee77',1)
+    ctx.save();ctx.rotate(Math.atan2(dx,-dy))
+    if(s.moving){
+      for(let i=0;i<7;i++){
+        const t=(time*1.6+i/7)%1
+        ctx.globalAlpha=1-t
+        ctx.strokeStyle='#e4fff9';ctx.lineWidth=2
+        for(const k of [-1,1])line(ctx,k*(5+t*12),t*60,k*(7+t*12),t*60+4)
+      }
+    }
+    ctx.globalAlpha=1
+    ctx.beginPath();ctx.moveTo(0,-radius-12);ctx.lineTo(7,-radius+4);ctx.lineTo(0,-radius);ctx.lineTo(-7,-radius+4);ctx.closePath()
+    ctx.fillStyle='#ffdd67';ctx.fill();ink(ctx,'#4b2c16',1.6);ctx.restore()
+    const sc=small ? .29 : .415
+    ctx.translate(0,sc*55);ctx.scale(sc,sc);sailingShip(ctx,time,s.angle)
+    ctx.restore()
+  }
   function draw(){
     if(!w)return
+    const free=!!trip.manual,s=S.sea
+    if(free)track(s)
     if(!dirty&&trip.phase==='map'&&lastHover===hover&&(reduced||clock-lastPaint<.085))return
     lastPaint=clock;lastHover=hover
     if(dirty)background()
     ctx.drawImage(base,0,0,w,h)
-    const sailing=trip.phase!=='map', r=sailing?trip.route:selection
+    const sailing=!free&&trip.phase!=='map', r=free?null:sailing?trip.route:selection
+    if(free)wake(s)
     if(r)drawRoute(r,sailing?trip.progress:0)
     const here=harbors[S.port],small=w<530
     const labelSize=small?11:13
     ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold '+labelSize+'px "Noto Sans CJK SC",sans-serif'
-    const used=trip.phase==='map'?[[w-55,0,w,211],[w-134,h-38,w,h]]:[[w-134,h-38,w,h]]
+    const used=free?[[w-58,0,w,213],[w*.12,h-43,w*.88,h],[px(s.x)-27,ry(s.y)-36,px(s.x)+27,ry(s.y)+30]]:trip.phase==='map'?[[w-55,0,w,211],[w-134,h-38,w,h]]:[[w-134,h-38,w,h]]
     function label(id,color,force=false,below=false){
       const p=harbors[id],x=px(p.x),y=ry(p.y)
       if(x<0||x>w||y<0||y>h)return
@@ -215,8 +280,8 @@ const globe=(()=>{
     harbors.forEach((p,id)=>{
       const x=px(p.x),y=ry(p.y)
       if(x<0||x>w||y<0||y>h)return
-      const major=id===S.port||id===hover||id===r?.id
-      const active=!sailing&&!r&&voyageUI.matches(id)
+      const major=(free?id===s.goal:id===S.port)||id===hover||id===r?.id
+      const active=free||!sailing&&!r&&voyageUI.matches(id)
       const radius=major?5.4:Math.min(4.6,(small?2:2.8)+zoom*.27)
       ctx.globalAlpha=!major&&!active ? .53 : 1
       ctx.fillStyle=major?'#ffb136':active?(S.visited.includes(id)?'#83ffff':p.supply?'#8aefba':'#fff1bf'):'#708da9'
@@ -231,6 +296,11 @@ const globe=(()=>{
     for(const p of marked){circle(ctx,p.x,p.y,8);ink(ctx,'#ffdb76',2)}
     if(hover>=0&&!sailing)label(hover,'#fff4c6',true)
     if(r&&r.id!==hover)label(r.id,'#ffe098',true)
+    if(free){
+      if(s.goal>=0&&s.goal!==hover)label(s.goal,'#ffe196',true)
+      for(const {id} of targets.slice())if(id!==hover&&id!==s.goal&&used.length<18&&zoom>2)label(id,'#fff3ce')
+      captain(s,small);return
+    }
     if(hover!==S.port)label(S.port,'#ffda7d',true,true)
     if(!sailing&&!r){
       const names=zoom<2.4?['里斯本','开普敦','马尼拉','檀香山','里约热内卢','长崎','悉尼','纽约','果阿','亚丁','布宜诺斯艾利斯','旧金山','伦敦','上海']:[]
@@ -263,7 +333,7 @@ const globe=(()=>{
     }
     return id
   }
-  const interactive=()=>trip?.phase==='map'&&!dialog.open
+  const interactive=()=>(trip?.phase==='map'||trip?.phase==='free')&&!dialog.open
   canvas.onpointerdown=e=>{
     if(!interactive()||e.button!==0)return
     const p=pos(e)
@@ -279,6 +349,7 @@ const globe=(()=>{
     fingers.set(e.pointerId,p)
     if(!dragging&&Math.hypot(origin.x-p.x,origin.y-p.y)<5)return
     dragging=true;hover=-1
+    if(trip.manual)following=false
     if(fingers.size===1)camera(cx+(old.x-p.x)/scale,cy+(p.y-old.y)/scale/stretch,zoom)
     else{
       const q=Array.from(fingers.values()).find(a=>a!==p)
@@ -289,6 +360,9 @@ const globe=(()=>{
   canvas.onpointerup=e=>{
     if(!fingers.delete(e.pointerId)||dragging||!interactive())return
     const p=pos(e),id=near(p,e.pointerType==='touch'?17:11)
+    if(trip.manual){
+      helm.aim({x:wrap(cx+(p.x-w/2)/scale),y:cy-(p.y-h/2)/scale/stretch},id);return
+    }
     if(id>=0)destination(id)
     else if(zoom<100)adjust(2,p.x,p.y)
   }
@@ -301,11 +375,13 @@ const globe=(()=>{
   }
   new ResizeObserver(size).observe(canvas)
   function control(key){
+    if(trip?.manual&&key==='home')return centerShip(S.sea)
+    if(trip?.manual&&key==='reset')following=false
     if(key==='home')camera(harbors[S.port].x,harbors[S.port].y,8)
     if(key==='reset')camera(0,11,1)
     if(key==='route')frameRoute(selection)
     if(key==='plus'||key==='minus')adjust(key==='plus'?1.8:1/1.8)
     hover=-1
   }
-  return {draw,size,frameRoute,region,control}
+  return {draw,size,frameRoute,region,control,centerShip,followShip}
 })()

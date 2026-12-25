@@ -30,6 +30,8 @@ with sync_playwright() as engine:
         click('leave')
         wait('S.room===-1')
     def sail(i,choice):
+        # Exercise a specific voyage decision independent of random weather.
+        p.evaluate("kind=>encounters.choose=()=>kind", 'storm' if choice=='storm' else 'rescue')
         click('sail')
         click('course:'+str(i))
         click('depart')
