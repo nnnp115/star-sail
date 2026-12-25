@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>星帆物语 · 港城漫步</title>
+<title>星帆物语 · 环球航路</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230d2034' d='M0 0H32V32H0Z'/%3E%3Cpath fill='%23ffd892' d='M16 0L20 12L32 16L20 20L16 32L12 20L0 16L12 12Z'/%3E%3C/svg%3E">
 <meta name="theme-color"  content="#081725">
-<meta name="description" content="跟随里昂船长，在三座港城步行探访、买卖货物，驾驶星帆号出海。中文像素航海冒险游戏。">
+<meta name="description" content="跟随里昂船长，在港城步行探访、买卖货物，驾驶星帆号驶向全球 221 个港口。中文像素航海冒险游戏。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -35,13 +35,36 @@
   <div id="controls"></div>
  </aside>
 </div>
+<section id="voyage" hidden>
+ <div class="frame atlas-frame">
+  <div class="chart-header"><button id="return" data-act="backmap"></button><h2>世界海图</h2><span id="chartDay"></span></div>
+  <div id="map-window">
+   <canvas id="ocean" aria-label="世界海图，拖动平移，滚轮或双指缩放。也可从港口名录选择目的地。"></canvas>
+   <div id="magnifiers">
+    <button data-act="atlas:plus" aria-label="放大">＋</button>
+    <span id="magnification"></span>
+    <button data-act="atlas:minus" aria-label="缩小">−</button>
+    <button data-act="atlas:home" aria-label="定位当前港口" title="定位当前港口">◎</button>
+    <button data-act="atlas:reset" aria-label="全球视图">全球</button>
+   </div>
+   <div id="legend"><i class="buoy"></i>商港 <i class="buoy depot"></i>补给港</div>
+  </div>
+  <div class="status-bar"><span id="origin"></span><span id="resources"></span></div>
+ </div>
+ <aside class="frame port-book"><section id="book"></section><section id="passage" hidden></section></aside>
+</section>
 <footer>
  <div id="tips"><span><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> 移动</span><span><kbd>E</kbd> 互动</span><span><kbd>Esc</kbd> 返回</span><span id="clickTip">点击场景自动前往</span></div>
- <div id="saved"></div>
+ <div id="chartTip">拖动平移 · 滚轮缩放 · 点击港口规划航线</div><div id="saved"></div>
 </footer>
 </main>
 <dialog id="modal" aria-labelledby="heading"><div id="box"></div></dialog>
 <script src="art.js"></script>
 <script src="arcade.js"></script>
+<script src="ports.js"></script>
+<script src="atlas.js"></script>
+<script src="navigation.js"></script>
+<script src="chart.js"></script>
+<script src="voyage.js"></script>
 <script src="game.js"></script>
 </body></html>

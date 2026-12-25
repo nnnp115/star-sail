@@ -1,14 +1,25 @@
 "use strict";
 const $=s=>document.getElementById(s)
 const view=$('view'),g=view.getContext('2d'),stage=$('stage'),dialog=$('modal')
-const ports=['晴湾港','白松港','琥珀港'],maps=['haven','north','amber']
+const ports=harbors.map(h=>h.name),maps=['haven','north','amber']
+const skin=i=>i<3?i:harbors[i].y>45||harbors[i].y<-39?1:Math.abs(harbors[i].y)<25?2:i%3
+const depotRate=()=>harbors[S.port].supply?1:2
+const coreCount=()=>[0,1,2].filter(i=>S.visited.includes(i)).length
 const shops=['交易所','总督府','酒馆','旅店','造船厂','码头']
 const arts=['market','hall','tavern','inn','yard','anchor']
 const people=['商人 · 哈桑','总督 · 奥雷尔','酒馆老板 · 罗莎','旅店老板 · 玛塔','船匠 · 布鲁诺','港务官 · 埃里克','领航员 · 伊芙']
-const items=['橄榄油','葡萄酒','羊毛','木材','香料','丝绸']
-const values=[[18,24,52,36,83,89],[40,47,24,16,94,76],[35,55,50,39,44,48]]
-const stars=[[396,498],[1016,345],[935,817]]
-const days=[[0,3,2],[3,0,4],[2,4,0]]
+const items=['橄榄油','葡萄酒','羊毛','木材','香料','丝绸','茶叶','可可','蔗糖','白银']
+const sources=items.map((_,i)=>harbors.filter(p=>p.special===i))
+const values=harbors.map((h,id)=>{
+ const local=[[18,24,52,36,83,89,82,65,41,116],[40,47,24,16,94,76,89,79,49,109],[35,55,50,39,44,48,60,56,42,112]]
+ if(id<3)return local[id]
+ // 产地价格最低，其余商品随距主要供应地的远近浮动。
+ return [18,23,22,15,41,47,35,32,19,75].map((base,i)=>{
+   if(h.special===i)return base+id%5
+   const d=Math.min(...sources[i].map(origin=>Math.hypot(navigation.wrap(origin.x-h.x)*.82,origin.y-h.y)))
+   return Math.round(base*(1.31+Math.min(.85,d/75))+((id+1)*17+i*11)%10)
+ })
+})
 const AUTO='starsail-03-auto',SLOT='starsail-03-save'
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
@@ -16,12 +27,17 @@ const point=(x,y)=>({x,y})
 const total=arr=>arr.reduce((a,b)=>a+b,0)
 const blank=()=>({
  version:3,port:0,day:1,room:-1,player:{x:768,y:565,dir:0},
- money:500,stock:[0,0,0,0,0,0],cost:[0,0,0,0,0,0],capacity:20,supplies:12,hull:100,
+ money:500,stock:items.map(()=>0),cost:items.map(()=>0),capacity:20,supplies:12,hull:100,
  rep:0,step:0,visited:[0],voyages:0,
  diary:['第 1 天 · 星帆号停靠在晴湾港。总督正在招募船长。']
 })
 function load(key){
- try{const s=JSON.parse(localStorage.getItem(key));if(s&&s.version===3&&ports[s.port]&&s.player&&s.stock.length===6)return s}catch{}
+ try{
+   const s=JSON.parse(localStorage.getItem(key))
+   if(!s||s.version!==3||!ports[s.port]||!s.player||![6,items.length].includes(s.stock.length)||s.cost.length!==s.stock.length)return
+   while(s.stock.length<items.length){s.stock.push(0);s.cost.push(0)}
+   return s
+ }catch{}
 }
 let S=load(AUTO)||blank(),path=[],intent=null,keys=new Set(),walk=false,near='',trade=null,trip=null,course=-1
 let toastId,lastSave=0,lastFrame=0,clock=0,moved=false
@@ -68,27 +84,27 @@ function quest(){
  if(S.step===0)return ['初航的约定','前往总督府，拜访总督。']
  if(S.step===1)return ['北方来信',S.port===1?'进入白松港总督府交付信件。':'前往白松港，递交总督的信件。']
  if(S.step===2)return ['香料航线','把 3 箱香料交给晴湾港总督。']
- if(S.step===3)return ['逐星商人','走访三港并攒下 1200 金币。']
- return ['自由航行','航海委托已完成，继续探索三港。']
+ if(S.step===3)return ['逐星商人','走访星帆群岛三港并攒下 1200 金币。']
+ return ['环球航行','已到访 '+S.visited.length+' / '+ports.length+' 港，继续探索世界。']
 }
 function hud(){
  const rank=S.rep>=100?'传奇船长':S.rep>=50?'远洋船长':S.rep>=20?'商船船长':'见习船长'
  $('captain').innerHTML=face(0)+'<div><strong>里昂·维加</strong><small><span class="level">Lv.'+(1+Math.floor(S.rep/20))+'</span>'+rank+'</small></div>'
  $('stats').innerHTML=stat('gold','金币',S.money)+stat('cargo','货舱',total(S.stock),S.capacity)+stat('supply','补给',S.supplies,15,S.supplies<4)+stat('hull','船体',S.hull,100,S.hull<30)
  $('quest').innerHTML='<strong>'+icon('paper')+' '+quest()[0]+'</strong><span>'+quest()[1]+'</span>'
- $('controls').innerHTML=btn(icon('cargo')+'货舱','cargo')+btn(icon('log')+'日志','log')+btn(icon('map')+'海图','map')+btn(icon('sail')+'出航','sail','primary')
- $('location').innerHTML=icon('anchor')+(trip?'星辉海域':ports[S.port]+(S.room<0?'':' · '+shops[S.room]))+'<span>'+icon('sun')+'第 '+S.day+' 天</span>'
+ $('controls').innerHTML=btn(icon('cargo')+'货舱','cargo')+btn(icon('log')+'日志','log')+btn(icon('map')+'<span><span class="world-prefix">世界</span>海图</span>','map')+btn(icon('sail')+'出航','sail','primary')
+ $('location').innerHTML=icon('anchor')+(trip?'星辉海域':ports[S.port]+(S.room<0?(S.port<3?'':' · '+harbors[S.port].country):' · '+shops[S.room]))+'<span>'+icon('sun')+'第 '+S.day+' 天</span>'
 }
 function update(){
- if(S.step===3&&S.visited.length===3&&S.money>=1200){
+ if(S.step===3&&coreCount()===3&&S.money>=1200){
  S.step=4;S.rep+=50;entry('完成全部委托，获授逐星勋章！');chime();toast('全部委托达成！声望 +50')
  }
  hud();save()
 }
 function stop(){path=[];intent=null;keys.clear();walk=false}
 function doors(){
- const y=S.port===1?372:346
- return [point(272,y),point([768,789,783][S.port],y),point(1266,y),point(180,663),point(1354,663),point(754,917)]
+ const y=skin(S.port)===1?372:346
+ return [point(272,y),point([768,789,783][skin(S.port)],y),point(1266,y),point(180,663),point(1354,663),point(754,917)]
 }
 const guest=()=>S.room<0?point(496,548):point(768,541)
 const exitDoor=point(768,927)
@@ -102,7 +118,8 @@ function scene(){
  const inside=S.room>=0
  stage.classList.toggle('room',inside&&!trip)
  const bg=$('scenery')
- bg.style.backgroundImage='url('+resource(trip?'sea':inside?'rooms':maps[S.port])+')'
+ bg.style.backgroundImage='url('+resource(trip?'sea':inside?'rooms':maps[skin(S.port)])+')'
+ bg.style.filter=inside||S.port<3?'':'hue-rotate('+(S.port%9*3-11)+'deg) saturate('+(85+S.port%5*7)+'%)'
  bg.style.backgroundPosition=inside&&!trip?(S.room%3*50)+'% '+(S.room<3?0:100)+'%':'center'
  let h=''
  if(!inside){
@@ -141,7 +158,7 @@ function leave(){
 // 可走区域由连通矩形构成。用可见路点构图，寻最短无碰撞路径。
 function zones(){
  if(S.room>=0)return [[S.room===2?550:512,477,S.room===2?986:1024,923],[709,850,829,946]]
- const y=S.port===1?372:346
+ const y=skin(S.port)===1?372:346
  return [[206,y,1372,394],[384,y,1114,681],[128,657,1408,687],[732,676,785,965]]
 }
 function legal(x,y,areas){return areas.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b)}
@@ -277,8 +294,8 @@ function cargo(){
 }
 function log(){
  const [title,detail]=quest()
- const more=['总督府在广场正北。点一下招牌就能自动走进去。','从码头或「出航」前往白松港，报酬 120 金币。','琥珀港出产香料。交付后获得 260 金币。','已到访 '+S.visited.length+' / 3 港，持有 '+S.money+' / 1200 金币。','你成为了三港闻名的船长，星帆号的故事还在继续。'][S.step]
- show('航海日志','<div class="notice"><b>'+title+'</b><br>'+detail+'<br><small>'+more+'</small></div><p>第 '+S.day+' 天　航行 '+S.voyages+' 次　声望 '+S.rep+'</p><div class="entries">'+S.diary.map(e=>'<p class="dim">'+e+'</p>').join('')+'</div>'+row(btn('关闭','close'),btn('查看海图','map','primary')),'log')
+ const more=['总督府在广场正北。点一下招牌就能自动走进去。','从码头或「出航」前往白松港，报酬 120 金币。','琥珀港出产香料。交付后获得 260 金币。','群岛到访 '+coreCount()+' / 3 港，持有 '+S.money+' / 1200 金币。','你成为了三港闻名的船长，星帆号的故事还在继续。'][S.step]
+ show('航海日志','<div class="notice"><b>'+title+'</b><br>'+detail+'<br><small>'+more+'</small></div><p>第 '+S.day+' 天　航行 '+S.voyages+' 次　声望 '+S.rep+'<br>全球已到访 '+S.visited.length+' / '+ports.length+' 港，探索 '+new Set(S.visited.map(i=>harbors[i].region)).size+' 个海域'+'</p><div class="entries">'+S.diary.map(e=>'<p class="dim">'+e+'</p>').join('')+'</div>'+row(btn('关闭','close'),btn('查看海图','map','primary')),'log')
 }
 function speech(i,text,opts){
  show(i===6?'广场':shops[i],'<div class="speech">'+face(i+1)+'<div><strong>'+people[i]+'</strong><p>'+text+'</p></div></div>'+opts,arts[i]||'map')
@@ -288,10 +305,10 @@ function talk(i){
  const space=15-S.supplies,repair=100-S.hull
  let msg,choices
  switch(i){
- case 0:msg='今天刚到了一船好货！'+['橄榄油和葡萄酒，往北运很划算。','本地的羊毛和木材，在南方很抢手。','香料和丝绸是我们港口的特产。'][S.port];choices=[opt('买卖货物','market'),opt('查看货舱','cargo')];break
+ case 0:msg=S.port>=3?ports[S.port]+'的特产是'+items[harbors[S.port].special]+'，今天每箱 '+price(harbors[S.port].special)+' 金币。要带几箱出海吗？':'今天刚到了一船好货！'+['橄榄油和葡萄酒，往北运很划算。','本地的羊毛和木材，在南方很抢手。','香料和丝绸是我们港口的特产。'][S.port];choices=[opt('买卖货物','market'),opt('查看货舱','cargo')];break
  case 1:{
  const job=S.step
- msg=['里昂，能替我送一封信去白松港吗？交到那里的总督手上，就能领到 120 金币。',S.port===1?'是晴湾港送来的信！快交给我吧。':'白松港在海图的东北方，记得把信交给那里的总督。','晴湾港正筹办庆典。带 3 箱香料去那里，换 260 金币的酬劳吧。','走遍三港，攒下 1200 金币。你会成为群岛最出色的商人。','三港都在传唱星帆号的故事。愿星光永远为你引路！'][job]
+ msg=['里昂，能替我送一封信去白松港吗？交到那里的总督手上，就能领到 120 金币。',S.port===1?'是晴湾港送来的信！快交给我吧。':'在海图中搜索白松港，记得把信交给那里的总督。','晴湾港正筹办庆典。带 3 箱香料去那里，换 260 金币的酬劳吧。','走遍晴湾、白松、琥珀三港，攒下 1200 金币。你会成为群岛最出色的商人。','三港都在传唱星帆号的故事。愿星光永远为你引路！'][job]
  choices=[]
  if(job===0)choices.push(opt('接下送信委托','accept'))
  if(job===1&&S.port===1)choices.push(opt('交付信件','deliver','+120 金币'))
@@ -300,7 +317,7 @@ function talk(i){
  case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('去右侧的游艺机','arcade','金币游戏')];break
  case 3:msg='楼上能听见潮声。睡个好觉，明天再看行情吧。住宿还送两份早餐。';choices=[opt('休息一晚','rest','8 金币'),opt('帮厨一天','work','+18 金币')];break
  case 4:msg='星帆号的船体耐久还有 '+S.hull+'。每次出海前都要好好检查船板。';choices=[opt('修复船体','repair',repair?repair+' 金币':'已完好',!repair),opt('扩建货舱','expand',S.capacity<40?'加 5 格 · 160 金币':'已满级',S.capacity>=40),opt('亲手修船','patch','1 天 · +25 耐久',!repair)];break
- case 5:msg='航行每天消耗一份补给和两点耐久。海上可能遇到风浪，至少留 20 点耐久再走。';choices=[opt('选择目的港','sail'),opt('补满物资','refill',space?space*2+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
+ case 5:msg=(depotRate()===1?'这里是补给港，干粮只收半价。':'')+'航行每天消耗一份补给。出航前可以加购干粮，记得检查船体耐久。';choices=[opt('选择目的港','sail'),opt('补满物资','refill',space?space*depotRate()+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
  case 6:msg='我是伊芙，正在为这片海域绘图。第一次出海？先去总督府接封信，再去交易所挑几箱特产。';choices=[opt('查看海图','map'),opt('请教航行方法','help')];break
  }
  speech(i,msg,options(...choices,back))
@@ -317,7 +334,7 @@ function service(k){
  repair:[fix,'船体修复如新。',()=>S.hull=100],
  patch:[0,'花了一天修船，耐久恢复至 '+Math.min(100,S.hull+25)+'。',()=>{S.hull=Math.min(100,S.hull+25);S.day++}],
  expand:[160,'扩建完成！货舱可装 '+(S.capacity+5)+' 箱。',()=>S.capacity+=5],
- refill:[gap*2,'已补满物资，共 15 份。',()=>S.supplies=15],
+ refill:[gap*depotRate(),'已补满物资，共 15 份。',()=>S.supplies=15],
  dockjob:[-10,'在码头忙了一天，获得 10 金币和干粮。',()=>{S.day++;S.supplies=Math.min(15,S.supplies+3)}]
  }
  if(k==='spice'&&S.stock[4]<3)return feedback('需要 3 箱香料。去琥珀港的交易所看看吧。')
@@ -329,89 +346,19 @@ function service(k){
 function rumor(){
  let best={gain:-Infinity}
  items.forEach((it,i)=>ports.forEach((p,j)=>{
- const to=sellPrice(i,j,S.day+days[S.port][j]),gain=to-price(i)
+ const r=navigation.routes(S.port).list[j],to=sellPrice(i,j,S.day+r.days),gain=(to-price(i))/Math.max(3,r.days)
  if(j!==S.port&&gain>best.gain)best={it,i,p,to,gain}
  }))
  const {it,i,p,to}=best
  speech(2,'今天这里的'+it+'只卖 '+price(i)+' 金币。现在出发，预计到'+p+'能卖 '+to+' 金币一箱。别错过啦！',options(opt('查看海图','map'),opt('继续交谈','talk')))
 }
 
-// 海图模式只在抵达时结算，关闭页面不会丢失航行前的存档。
-function chart(){
- closeBox();stop();save()
- trip={to:-1,progress:0,choice:null,phase:'map'}
- scene()
- $('location').innerHTML=icon('map')+'星辉海域<span>'+icon('sun')+'第 '+S.day+' 天</span>'
- $('places').innerHTML=ports.map((name,i)=>marker(icon('anchor')+name+(i===S.port?' · 当前位置':' · '+days[S.port][i]+'天'),[310,1150,1190][i],[410,248,702][i],'course:'+i,'route')).join('')+'<div class="banner">选择目的港<button data-act="backmap">返回港口</button></div>'
-}
-function backMap(){closeBox();trip=null;scene()}
-function destination(j){
- if(j===S.port){toast('你已经在'+ports[j]+'了');return}
- const n=days[S.port][j],t=items.map((it,i)=>{
- const v=sellPrice(i,j,S.day+n),p=price(i)
- return '<tr><td>'+it+'</td><td>'+p+'</td><td>'+v+'</td><td class="'+(v>p?'pos':'neg')+'">'+(v>p?'+':'')+(v-p)+'</td></tr>'
- }).join('')
- course=j
- const issue=S.hull<20?'耐久低于 20，请到造船厂修船。':S.supplies<n?'补给不足，请到码头补给。':''
- show(ports[S.port]+' → '+ports[j],'<div>航程 <b>'+n+' 天</b>　补给 −'+n+'　船体 −'+n*2+'</div><table><thead><tr><th>货物</th><th>本港买价</th><th>预计卖价</th><th>每箱差价</th></tr></thead><tbody>'+t+'</tbody></table><p class="dim">按今天出发、准时抵达估算。途中遇到风浪可能延迟。</p>'+(issue?'<p class="neg">'+issue+'</p>':'')+row(btn('重选','close'),issue?btn('返回港口','backmap','primary'):btn('扬帆起航','depart','primary')),'sail',true)
-}
-function depart(){
- const j=course,n=days[S.port][j]
- if(j<0||j===S.port||S.hull<20||S.supplies<n)return
- closeBox();note(330,.65);note(493,.67,.065,.28)
- trip={to:j,progress:0,choice:null,phase:'sail',n}
- sailingText()
-}
-function sailingText(){
- $('shell').classList.add('underway')
- $('places').innerHTML='<div class="banner">'+icon('sail')+'驶向'+ports[trip.to]+'　<span id="progress">0%</span><button data-act="skip">快进</button></div>'
-}
-function eventAtSea(){
- trip.phase='event'
- if(S.voyages%2===0){
- show('海上相遇','<div class="speech">'+face(7)+'<p>一艘渔船的缆绳断了。船员正挥着红布求救，我们要停下来帮忙吗？</p></div>'+options(opt('停船帮忙','choice:help','多用 1 天 · 声望 +8',S.supplies<=trip.n),opt('指引附近的巡逻船','choice:pass','维持航程')),'anchor')
- }else{
- show('风暴来临','<div class="speech">'+face(6)+'<p>西边的乌云追上来了！船长，是要减速绕开风暴，还是迎着浪头冲过去？</p></div>'+options(opt('收帆绕行','choice:detour','多用 1 天',S.supplies<=trip.n),opt('顶风前进','choice:storm','耐久 −10')),'sail')
- }
-}
-function continueTrip(choice){closeBox();trip.choice=choice;trip.phase='sail';sailingText()}
-function arrive(){
- const {choice,to,n}=trip
- const delay=Number(choice==='help'||choice==='detour')
- const food=n+delay
- S.day+=food;S.supplies=Math.max(0,S.supplies-food)
- S.hull=Math.max(0,S.hull-n*2-(choice==='storm'?10:0))
- S.rep+=2+(choice==='help'?8:0);S.voyages++
- S.port=to;if(!S.visited.includes(to))S.visited.push(to)
- S.player={x:756,y:744,dir:2};S.room=-1
- const text='抵达'+ports[to]+'，航行 '+food+' 天。'+(choice==='help'?'渔民向你致谢，声望额外 +8。':choice==='storm'?'风浪额外损耗 10 点耐久。':'')
- entry(text);trip=null;scene();update();toast(text);chime()
-}
-function shipTick(dt){
- if(trip.phase==='sail'){
- trip.progress=Math.min(1,trip.progress+dt/(reduced?1.5:5))
- if(trip.progress>=.48&&!trip.choice){trip.progress=.5;eventAtSea()}
- else if(trip.progress>=1){arrive();return}
- $('progress').textContent=Math.round(trip.progress*100)+'%'
- }
- const [x,y]=stars[S.port],j=trip.to
- const p=trip.progress
- let X=x,Y=y
- g.save();g.lineWidth=6;g.strokeStyle='#ffea99';g.setLineDash([13,15]);g.shadowBlur=5;g.shadowColor='#081725'
- const targets=j<0?[0,1,2].filter(i=>i!==S.port):[j]
- targets.forEach(i=>{
- const [u,v]=stars[i],a=(x+u)/2-(S.port&&i?185:0),b=(y+v)/2+(S.port&&i?0:76)
- g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(a,b,u,v);g.stroke()
- if(j!==-1){X=x*(1-p)**2+2*a*p*(1-p)+u*p*p;Y=y*(1-p)**2+2*b*p*(1-p)+v*p*p}
- })
- g.restore();vessel(g,X,Y+47,clock,j>=0&&stars[j][0]<x)
-}
 function showSave(){
  const s=load(SLOT)
  show('航海存档','<p>当前进度　<b>'+ports[S.port]+' · 第 '+S.day+' 天</b></p><div class="notice">手动存档<br>'+(s?ports[s.port]+' · 第 '+s.day+' 天 · '+s.money+' 金币':'<small>暂无存档</small>')+'</div>'+options(opt(s?'覆盖手动存档':'保存当前进度','store'),opt('读取手动存档','restore','›',!s),opt('重新开始','reset'))+'<p class="dim">自动保存与手动存档分别保存在本机当前浏览器中。清除网站数据将移除存档。</p>','log')
 }
 function help(){
- show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给、2 点耐久。海况可能改变航期。码头能补给，造船厂能修船，没钱可以打工。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 港城漫步　V0.3.1 酒馆游艺机</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.3.html">下载单文件离线版</a>'),'log')
+ show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 环球航路　V0.4</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.4.html">下载单文件离线版</a>'),'log')
 }
 function confirmLoad(key){
  if(key==='store'&&!load(SLOT))return storeGame()
@@ -420,7 +367,7 @@ function confirmLoad(key){
 }
 function storeGame(){if(save(SLOT)){closeBox();toast('已保存手动存档')}else feedback('保存失败，请允许浏览器存储网站数据。')}
 function visit(i){
- closeBox();if(trip){trip=null;scene()}
+ closeBox();if(trip){trip=null;voyageUI.close();scene()}
  if(S.room===i){headTo('speak');return}
  if(S.room>=0)leave()
  headTo('door:'+i)
@@ -437,12 +384,13 @@ function act(key){
  if(trip&&trip.phase!=='map'&&!['skip','choice'].includes(k))return
  note(420,.075,.03)
  switch(k){
- case 'close':closeBox();break
+ case 'close':if(trip?.phase==='map'&&!dialog.open)voyageUI.list();else closeBox();break
+ case 'atlas':voyageUI.control(val);break
  case 'save':showSave();break
  case 'store':case 'restore':case 'reset':confirmLoad(k);break
  case 'confirm':
  if(val==='store')return storeGame()
- S=val==='reset'?blank():load(SLOT)||S;trip=null;closeBox();scene();save();toast(val==='reset'?'新的航程开始了':'已读取存档');break
+ S=val==='reset'?blank():load(SLOT)||S;trip=null;voyageUI.close();closeBox();scene();save();toast(val==='reset'?'新的航程开始了':'已读取存档');break
  case 'cargo':cargo();break
  case 'log':log();break
  case 'help':help();break
@@ -476,13 +424,7 @@ $('hint').onclick=interact
 view.addEventListener('pointerdown',e=>{
  if(e.button!==0||dialog.open)return
  const b=view.getBoundingClientRect(),p=point((e.clientX-b.x)/b.width*1536,(e.clientY-b.y)/b.height*1024)
- if(trip){
- if(trip.phase==='map'){
- const choice=[[277,405],[1154,232],[1196,715]].findIndex(([x,y])=>Math.hypot((p.x-x)/280,(p.y-y)/204)<1)
- if(choice>=0)destination(choice)
- }
- return
- }
+ if(trip)return
  view.focus({preventScroll:true})
  if(Math.abs(p.x-guest().x)<70&&p.y>=guest().y-152&&p.y<guest().y+14)return headTo('speak')
  if(S.room>=0){
@@ -499,12 +441,12 @@ window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||dialog.open)return
  const k=e.key.toLowerCase()
  if(k==='escape'){
- if(trip?.phase==='map')backMap()
+ if(trip?.phase==='map'){if(voyageUI.picked()>=0)voyageUI.list();else backMap()}
  else if(!trip&&S.room>=0)headTo('leave')
  else stop()
  return
  }
- if(trip)return
+ if(trip){if(trip.phase==='map'&&e.target.tagName!=='INPUT'&&['+','=','-'].includes(k))globe.control(k==='-'?'minus':'plus');return}
  if(k==='m'&&!e.repeat)return chart()
  if(['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
  e.preventDefault();path=[];intent=null;keys.add(k)
@@ -550,4 +492,4 @@ function frame(t){
 utilities();$('clickTip').insertAdjacentHTML('afterbegin',lineIcon('mouse'))
 scene();save();requestAnimationFrame(frame)
 const images=['haven','rooms','faces','north','amber','sea'].map(k=>{let m=new Image();m.src=resource(k);return m})
-Promise.all([images[S.room>=0?1:[0,3,4][S.port]].decode(),images[2].decode()]).then(()=>$('splash').remove()).catch(()=>{$('splash').innerHTML='地图载入失败，请刷新页面。'})
+Promise.all([images[S.room>=0?1:[0,3,4][skin(S.port)]].decode(),images[2].decode()]).then(()=>$('splash').remove()).catch(()=>{$('splash').innerHTML='地图载入失败，请刷新页面。'})

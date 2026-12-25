@@ -251,3 +251,111 @@ table .ico{margin-right:.4em;width:1.32em;height:1.32em}
  #arcade>.odds:last-child{grid-column:2;grid-row:4}
  .wheel{max-width:140px}
 }
+
+/* 环球航路 */
+[hidden],.charting #play,.charting #tips,.charting.underway #magnifiers{display:none!important}
+.charting.underway #return{visibility:hidden}
+#chartTip{display:none}
+.charting:not(.underway) #chartTip{display:block}
+.charting.underway footer{justify-content:flex-end}
+#origin{display:flex;align-items:center;gap:.4em;font-weight:600}
+@media(max-width:1060px){.world-prefix{display:none}}
+#voyage{display:grid;grid-template-columns:minmax(0,1fr) 26%;gap:1.1cqw;height:clamp(440px,50cqw,77svh)}
+.atlas-frame,.port-book{background:linear-gradient(140deg,#1a364d,#0b1c30 76%);min-height:0}
+.atlas-frame{display:flex;flex-direction:column;min-width:0}
+.chart-header,.status-bar,#resources,.book-title,#found,.reselect,#legend{display:flex;align-items:center;justify-content:space-between}
+.chart-header,.status-bar{padding:.66em 1em;flex:none;font-size:clamp(13px,1.21cqw,18px)}
+.chart-header{border-bottom:1px solid #cab37a80;display:grid;grid-template-columns:1fr auto 1fr}
+.chart-header h2{font:700 1.32em var(--serif);letter-spacing:.17em;color:var(--gold);margin:0}
+#return{justify-self:start}
+#return:hover,.reselect:hover{color:white;text-decoration:underline}
+#chartDay{justify-self:end;color:#adcbd1}
+#map-window{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a3554}
+#ocean{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#ocean:active{cursor:grabbing}
+#legend,#magnifiers{position:absolute;border:1px solid #ceae70af;border-radius:4px;background:#071d30da;box-shadow:0 2px 6px #00152477}
+#magnifiers{right:12px;top:26px;display:grid;justify-items:center;font-size:clamp(12px,1cqw,16px)}
+#magnifiers button{font:600 1.29em sans-serif;min-width:38px;width:100%;min-height:36px;color:#ffdc92}
+#magnifiers button:nth-last-child(-n+2){border-top:1px solid #e7c08755}
+#magnifiers button:last-child{font:inherit;padding:0 .48em}
+#magnifiers button:hover{background:#265570}
+#magnification{color:#99c8cd;font-size:.84em}
+#legend{pointer-events:none;bottom:12px;right:12px;gap:.5em;font-size:12px;color:#d1e8e8;padding:.4em .75em}
+.status-bar{border-top:1px solid #cab37a80;color:var(--gold)}
+#resources{gap:.4em;font-weight:bold;color:var(--text)}
+#resources img:not(:first-child){margin-left:1em}
+.port-book{min-width:0;padding:clamp(12px,1.4cqw,21px);font-size:clamp(13px,1.22cqw,18px)}
+#book,#passage{height:100%;display:flex;flex-direction:column;gap:.8em}
+.book-title{font:bold 1.22em var(--serif);color:var(--gold);justify-content:flex-start;gap:.5em}
+.book-title small{font:400 .68em sans-serif;color:#bce4d9;margin-left:auto}
+.lookup{display:grid;gap:.55em}
+.lookup>div{display:grid;grid-template-columns:1.2fr 1fr;gap:.5em}
+.lookup input,.lookup select{font:inherit;font-size:.91em;background:#081c2c;border:1px solid #537087;min-width:0;width:100%;padding:.62em .55em;border-radius:4px;color:#fcebc8}
+.lookup input::placeholder{color:#a0baca}
+.lookup :focus-visible{outline:1px solid var(--gold)}
+#found,.description,#passage .loc{color:#a9c8d1;font-size:.86em}
+#portList,#passage{overflow:auto;scrollbar-color:#98794b #091e30;scrollbar-width:thin;overscroll-behavior:contain}
+#portList{flex:1;border-block:1px solid #3d5563;padding-right:4px}
+.harbor{display:flex;align-items:center;padding:.63em .28em .63em .38em;text-align:left;gap:.68em;width:100%;border-bottom:1px solid #354b5c}
+.harbor:hover,.harbor:focus-visible{background:#25516b;outline-offset:-2px}
+.harbor small{display:block;color:#a5c1ce;font-size:.77em;margin-top:.11em;font-weight:400}
+.harbor span:last-child{margin-left:auto;text-align:right;font-size:.93em;color:#ffdc95;flex:none}
+.buoy{display:inline-block;flex:none;width:.63em;height:.63em;border-radius:50%;background:#fff1bf;box-shadow:0 0 0 1px #091825,0 0 0 2px #ffe69e5c}
+.depot .buoy,.buoy.depot{border-radius:1px;background:#8aefba;box-shadow:0 0 0 1px #091825,0 0 0 2px #8aefba5c}
+#legend .depot{margin-left:.7em}
+.reselect{font-size:.9em;color:#acd1d6;border-bottom:1px solid #4c6272;padding-bottom:.68em}
+#passage{gap:.88em}
+#passage>*{flex-shrink:0}
+#passage .loc{margin-top:-.6em}
+.route-stat{display:grid;grid-template-columns:repeat(3,1fr);background:#091d2f;border:1px solid #355466;border-radius:4px;padding:.8em 0}
+.route-stat span{text-align:center;color:var(--sub);font-size:.81em}
+.route-stat span+span{border-left:1px solid #395768}
+.route-stat b{display:block;color:#ffe2a1;font:700 1.36em Georgia;margin-top:.38em}
+.manifest,.products{font-size:.93em;line-height:1.85}
+.manifest{border-block:1px solid #375465;padding-block:.55em}
+.manifest>div{display:flex;justify-content:space-between;color:#b5cbd5}
+.manifest b,.products b{color:#ffdd96}
+.caution{color:#ffac8b}
+.ship-actions{margin-top:auto;display:grid;gap:.68em}
+.sail-progress{margin-top:auto;display:flex;align-items:center;justify-content:space-between;color:#ffda93;font:bold 1.6em Georgia}
+#journey{width:100%;accent-color:#eeba64}
+#passage>[data-act=skip]{margin-top:auto}
+@media(max-width:860px) and (orientation:portrait),(max-width:710px){
+ #voyage{display:flex;flex-direction:column;height:auto;gap:10px}
+ .atlas-frame{height:clamp(240px,76vw,490px)}
+ .port-book{height:clamp(300px,47svh,470px);padding:14px}
+ .chart-header,.status-bar{padding:.55em}
+ #legend{font-size:10px;padding:.25em .4em;bottom:5px;right:5px}
+ #magnifiers{right:6px;top:12px}
+ #magnifiers button{min-width:28px;min-height:28px;font-size:1.1em}
+ #magnifiers button:last-child{padding:0 .3em;font-size:11px}
+ #book,#passage{gap:.57em}
+ #passage .route-stat{padding:.45em 0}
+ .manifest>div{display:inline-flex;flex-direction:column;text-align:center}
+ .manifest{display:flex;justify-content:space-around;padding:.25em 0;line-height:1.48}
+ .ship-actions{grid-template-columns:1fr 1.5fr}
+ .lookup{grid-template-columns:1fr 1.2fr}
+ .lookup input,.lookup select{font-size:12px;padding:.61em .26em}
+ .lookup>div{gap:.32em}
+ .harbor{padding:.48em}
+ #passage{gap:.45em}
+ .port-book:has(#passage:not([hidden])){height:auto;min-height:300px}
+ .port-book:has(#passage:not([hidden])) #passage{height:auto}
+ #passage .loc{margin-top:-.22em}
+ .charting footer{display:none}
+ .charting .description{font-size:.81em}
+ #passage .ship-actions .btn{padding:.43em}
+ #passage .book-title{font-size:1.1em}
+}
+@media(max-height:570px) and (min-width:711px) and (orientation:landscape){
+ .charting header{display:none}
+ #voyage{height:96svh;grid-template-columns:minmax(0,1fr) 31%}
+ .port-book{font-size:12px}
+ #book,#passage{gap:.48em}
+ .chart-header,.status-bar{padding:.35em 1em}
+ .route-stat,.manifest{padding:.35em 0}
+ .ship-actions{gap:.4em}
+ .ship-actions .btn{padding:.32em;min-height:2.4em}
+}
+.position-readout{display:flex;align-items:center;justify-content:space-between;gap:.5em;color:var(--aqua);font-size:.86em;flex-wrap:wrap}
+#coords{color:#d0dfdf;font-family:Georgia,serif}
