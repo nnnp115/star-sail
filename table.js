@@ -76,7 +76,7 @@ const table=(()=>{
  const command=(key,title,style='',off=false)=>btn(title,'table:'+key,style,off)
  const purse=()=>'<span class="wallet">'+icon('gold')+' '+S.money+' 金币</span>'
  function open(){
-   if(trip||S.room!==2)return
+   if(!inTavern())return
    rules=false;showing=true
    if(S.table){S.table.seated=true;save()}
    else stake=bets.includes(S.lastStake)&&S.money>=S.lastStake?S.lastStake:S.money>=10?10:S.money>=5?5:1
@@ -121,7 +121,7 @@ const table=(()=>{
    }else save()
  }
  function action(key){
-   if(!showing||!dialog.open||!$('tideTable')||trip||S.room!==2)return
+   if(!showing||!dialog.open||!$('tideTable')||!inTavern())return
    let swapped=[]
    const b=S.table
    if(key==='rules')rules=!rules

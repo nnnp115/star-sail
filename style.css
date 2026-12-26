@@ -522,8 +522,13 @@ dialog.wide:has(#battle){width:min(970px,97vw,136svh)}
 }
 
 /* 酒馆左侧的牌手与翠色呢绒牌桌 */
-#stage .dealer-sign{background:#372140;color:#ffdf98}
-#stage .dealer-sign:after{background:#372140}
+.dealer-sign{position:absolute;width:11.667%;transform:translate(-50%,-91.43%);pointer-events:auto}
+.dealer-sign .place{top:-19%;left:50%;background:#372140;color:#ffdf98}
+.dealer-sign .place:after{background:#372140}
+.dealer-figure{display:block;width:100%;aspect-ratio:32/35;overflow:hidden}
+.dealer-figure img{display:block;width:200%;image-rendering:pixelated;animation:dealer-idle 2.1s steps(1,end) infinite}
+@keyframes dealer-idle{50%{transform:translateX(-50%)}}
+.dealer-sign:is(:hover,:focus-visible) .dealer-figure{filter:drop-shadow(0 0 5px #ffe793)}
 #box:has(#tideTable){padding:clamp(.8em,1.8vw,1.4em);max-height:95svh;background:linear-gradient(145deg,#1e3648,#0c1c31 87%)}
 #box:has(#tideTable) #heading{padding-bottom:.43em;margin-bottom:.64em}
 #box:has(#tideTable) #heading .how{font:normal .72em sans-serif;color:#fce4ad;letter-spacing:0;margin-left:auto;padding:.24em .64em;border:1px solid #6f7881;border-radius:4px}

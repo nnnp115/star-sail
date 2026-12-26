@@ -101,5 +101,13 @@ const tableArt=(()=>{
      actor(g,27,72,8,0,0,false,2.04)
    })
  }
- return {card,name,badge,portrait}
+ function dealerSprite(){
+   // 两帧共用脚底锚点，保持角色原有的待机动作。
+   return stamp('rocky-idle',128,70,g=>{
+     g.scale(2,2)
+     actor(g,16,32,8,0,0,false,1)
+     actor(g,48,32,8,0,1,false,1)
+   })
+ }
+ return {card,name,badge,portrait,dealerSprite}
 })()

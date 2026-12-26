@@ -45,6 +45,12 @@ with sync_playwright() as pl:
         check("S.room===2 && dist(dealer,S.player)<191 && dialog.open")
     load()
     check("""()=>{
+      if(window.STAR_ASSETS)return !document.querySelector('script[src],link[rel=stylesheet]')
+      const assets=[...document.querySelectorAll('script[src],link[rel=stylesheet]')]
+      const versions=assets.map(el=>new URL(el.src||el.href).searchParams.get('v'))
+      return !!versions[0] && versions.every(v=>v===versions[0])
+    }""")
+    check("""()=>{
       const hands=[
         [0,14,30,45,8],[0,13,30,45,8],[0,13,30,43,8],[0,13,26,45,8],
         [0,14,28,42,4],[1,2,3,4,7],[2,15,28,3,16],[1,14,27,40,7],[8,9,10,11,12]]
@@ -111,8 +117,17 @@ with sync_playwright() as pl:
     check("S.table.joker===-1")
     print('PASS NPC walk, E, touch, 4 sizes, swap limit, suspended stake and reload')
     click('close');click('leave');p.wait_for_function('S.room===-1')
-    # Carry this escrowed match to another port, then approach via the bartender.
-    p.evaluate("S.port=1;enter(2)")
+    # Carry the hand through a real automatic voyage, then restore inside the new tavern.
+    suspended=p.evaluate('S.table.me')
+    p.evaluate("encounters.choose=()=> 'rescue'")
+    click('sail');click('course:1');click('depart');click('skip');click('choice:pass');click('skip')
+    p.wait_for_function("!trip && S.port===1")
+    click('door:2');p.wait_for_function("S.room===2")
+    load()
+    p.locator('.dealer-sign .place').tap();p.wait_for_selector('#tideTable')
+    assert p.evaluate('S.table.me')==suspended
+    money(475)
+    click('close')
     click('speak');p.wait_for_function('dialog.open')
     click('dealer');p.wait_for_selector('#tideTable')
     money(475)
@@ -160,6 +175,39 @@ with sync_playwright() as pl:
     check("S.table.stake===1")
     click('close');click('arcade');p.wait_for_selector('#arcade:visible')
     check("S.table.stake===1 && !S.table.seated")
-    assert not errors,errors
+    click('close')
     print('PASS wins, losses, ties, zero funds, small stakes, arcade coexistence',url)
+    # Seed the boat at each anchorage. Use the normal docking, pathfinding,
+    # NPC and table handlers, advancing walking steps without waiting for frames.
+    p.set_viewport_size({'width':320,'height':568})
+    count=p.evaluate("""async ()=>{
+      const walkTo=(element)=>{
+        element.click()
+        for(let n=0;n<100&&path.length;n++)step(.05)
+      }
+      const clickable=(node)=>{
+        const r=node.getBoundingClientRect()
+        return r.width>0 && r.height>0 && node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      }
+      const hand=S.table.me.join(),balance=S.money
+      for(const [i,h] of harbors.entries()){
+        helm.start()
+        Object.assign(S.sea,{x:h.x,y:h.y})
+        helm.action('dock')
+        if(trip||S.port!==i||S.room!==-1||document.querySelector('.dealer-sign'))throw Error('Dock '+h.name)
+        walkTo(document.querySelector('[data-act="door:2"]'))
+        const npc=document.querySelector('.dealer-sign')
+        if(S.room!==2||!npc||!$('cabinet')||document.querySelectorAll('.dealer-sign').length!==1)throw Error('Tavern '+h.name)
+        const pic=npc.querySelector('img'),figure=npc.querySelector('.dealer-figure'),label=npc.querySelector('.place')
+        await pic.decode()
+        if(!pic.naturalWidth||!clickable(figure)||!clickable(label))throw Error('Hidden dealer '+h.name)
+        walkTo(i%2?figure:label)
+        if(!dialog.open||!$('tideTable')||S.table.me.join()!==hand||S.money!==balance)throw Error('Resume '+h.name)
+        closeBox()
+      }
+      return harbors.length
+    }""")
+    assert count==221,count
+    assert not errors,errors
+    print('PASS docking, visible dealer, interaction and preserved stake at',count,'ports')
     browser.close()

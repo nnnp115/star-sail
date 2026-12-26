@@ -2,7 +2,9 @@
 from base64 import b64encode
 from pathlib import Path
 import json
+import re
 
+version = "0.6.2"
 base = Path(__file__).resolve().parent
 def read(name):
     return (base / name).read_text(encoding="utf-8")
@@ -17,13 +19,19 @@ def build():
       window.STAR_ASSETS[key] = URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
     }
     """ % json.dumps(assets,separators=(',',':'))
-    html = read("index.html").replace('<link rel="stylesheet" href="style.css">','<style>'+read('style.css')+'</style>')
-    for filename in ['art.js','arcade.js','ports.js','atlas.js','navigation.js','chart.js','voyage.js','encounters.js','helm.js','naval-art.js','patrol.js','table-art.js','table.js','game.js']:
+    # Use the same versioned assets and script order as the web game.
+    html = read("index.html")
+    style = f'<link rel="stylesheet" href="style.css?v={version}">'
+    scripts = re.findall(r'<script src="([\w-]+\.js)\?v='+re.escape(version)+r'"></script>',html)
+    if style not in html or not scripts or len(scripts) != html.count('<script src='):
+        raise ValueError("Use the current release version for every script and stylesheet in index.html")
+    html = html.replace(style, '<style>'+read('style.css')+'</style>')
+    for filename in scripts:
         js = read(filename)
         if filename=='art.js':
             js = bootstrap+js
-        html = html.replace('<script src="'+filename+'"></script>', '<script>'+js+'</script>')
-    output = base / 'star-sail-v0.6.1.html'
+        html = html.replace(f'<script src="{filename}?v={version}"></script>', '<script>'+js+'</script>')
+    output = base / f'star-sail-v{version}.html'
     output.write_text(html,encoding='utf-8')
     print(output.name,output.stat().st_size)
 if __name__=="__main__":
