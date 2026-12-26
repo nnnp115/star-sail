@@ -60,9 +60,9 @@ function face(i){return '<i class="portrait" style="background-image:url('+resou
 // 船长与港口居民以脚底为坐标锚点。上身、披风、帽子和双腿独立绘制。
 function actor(g,x,y,id,dir,t,moving,scale=4,hero=false){
  const dark='#231a29',cream='#fff1c7',gold='#ffc349',brick='#c43b28',skin='#ffb472',light='#ffcf91',hair='#66331f'
- const base=['#143f93','#962b27','#223a83','#287359','#285daa','#7d492e','#18436a','#8b3453'][id]
- const hi=['#367ce0','#fa7850','#6084cd','#65b964','#649adb','#c67542','#3974a1','#cc6074'][id]
- const hairColor=[hair,'#462521','#e0c5a9','#a44520','#573325','#361e16','#b6b6ba','#352237'][id]
+ const base=['#143f93','#962b27','#223a83','#287359','#285daa','#7d492e','#18436a','#8b3453','#533160'][id]
+ const hi=['#367ce0','#fa7850','#6084cd','#65b964','#649adb','#c67542','#3974a1','#cc6074','#a86eba'][id]
+ const hairColor=[hair,'#462521','#e0c5a9','#a44520','#573325','#361e16','#b6b6ba','#352237','#672e36'][id]
  const s=Math.round(Math.sin(t*15)*(moving?2:0)),bob=moving?Math.abs(s)*.65:Math.round(.47+.45*Math.sin(t*3+id))
  const r=(a,b,c,d,col)=>{g.fillStyle=col;g.fillRect(a,b,c,d)}
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(dir===-1?-scale:scale,scale)
@@ -97,6 +97,28 @@ function actor(g,x,y,id,dir,t,moving,scale=4,hero=false){
  r(-6,-23,12,1,gold);r(-1,-25,3,4,'#c9831a');r(-1,-25,2,3,'#ffdc67');r(0,-24,1,1,'#c4392e')
  for(let j=0;j<6;j++){r(5+j,-26-j,3,2,dark);r(5+j,-27-j,2,2,cream);r(6+j,-26-j,1,1,'#98d7ec')}
  r(9,-32,5,1,cream);r(8,-30,3,2,'white')
+ }else if(id===8){
+ // 牌手洛奇，双色铃铛帽与扇形手牌
+ for(const k of [-1,1]){
+   for(let j=9;j>=0;j--){
+     const v=-27-Math.round(3*Math.sin(j*.44))
+     r(k*j-2,v,4,Math.max(3,-v-20),dark)
+     r(k*j-1,v+1,3,Math.max(2,-v-22),k<0?'#ee5d44':'#38b9af')
+   }
+   for(let j=0;j<9;j++){
+     const y=-26-Math.round(3*Math.sin(j*.44))
+     r(k*j,y,1,Math.max(1,-y-23),k<0?'#ee5d44':'#38b9af')
+   }
+   r(k*10-1,-24,4,4,dark);r(k*10,-24,2,3,gold);r(k*10,-24,1,1,cream)
+ }
+ r(-8,-24,16,3,dark);r(-7,-24,14,2,gold);r(-2,-26,4,5,base);r(-1,-25,2,3,gold)
+ r(-6,-20,12,3,base);r(-4,-19,2,2,dark);r(2,-19,2,2,dark)
+ r(-4,-19,1,1,cream);r(2,-19,1,1,cream)
+ r(-1,-16,3,1,dark);r(2,-17,1,1,dark)
+ for(let j=0;j<3;j++){
+   r(1+j*3,-12-j,5,7,dark);r(2+j*3,-11-j,3,5,cream);r(3+j*3,-10-j,1,2,j===1?dark:brick)
+ }
+ r(6,-9,3,2,skin)
  }else{
  const hat=[null,gold,'#f8ecd3','#6eae4b',cream,brick,'#174678','#602639'][id]
  r(-7,-25,14,4,dark);r(-5,-27,10,4,dark);r(-5,-26,10,4,hat);r(-6,-24,12,3,hat);r(-7,-23,13,1,id===1?brick:hi)

@@ -18,12 +18,12 @@ def build():
     }
     """ % json.dumps(assets,separators=(',',':'))
     html = read("index.html").replace('<link rel="stylesheet" href="style.css">','<style>'+read('style.css')+'</style>')
-    for filename in ['art.js','arcade.js','ports.js','atlas.js','navigation.js','chart.js','voyage.js','encounters.js','helm.js','naval-art.js','patrol.js','game.js']:
+    for filename in ['art.js','arcade.js','ports.js','atlas.js','navigation.js','chart.js','voyage.js','encounters.js','helm.js','naval-art.js','patrol.js','table-art.js','table.js','game.js']:
         js = read(filename)
         if filename=='art.js':
             js = bootstrap+js
         html = html.replace('<script src="'+filename+'"></script>', '<script>'+js+'</script>')
-    output = base / 'star-sail-v0.6.html'
+    output = base / 'star-sail-v0.6.1.html'
     output.write_text(html,encoding='utf-8')
     print(output.name,output.stat().st_size)
 if __name__=="__main__":

@@ -111,6 +111,7 @@ function doors(){
 const guest=()=>S.room<0?point(496,548):point(768,541)
 const exitDoor=point(768,927)
 const cabinet=point(1085,647),stand=point(942,686)
+const dealer=point(482,637),seat=point(597,680)
 function marker(label,x,y,act,cls=''){
  return '<button class="place '+cls+'" style="left:'+x/15.36+'%;top:'+y/10.24+'%" data-act="'+act+'">'+label+'</button>'
 }
@@ -132,6 +133,7 @@ function scene(){
  }else{
  h+=marker(people[S.room].split(' · ')[0],768,360,'speak')
  if(S.room===2&&!trip){
+   h+=marker('♠ 牌手洛奇',dealer.x,420,'dealer','dealer-sign')
    h+=marker('★ 游艺机',cabinet.x,390,'arcade','machine-label')
    h+='<button id="cabinet" data-act="arcade" aria-label="使用酒馆游艺机" style="left:'+cabinet.x/15.36+'%;top:'+cabinet.y/10.24+'%"><img alt="" draggable="false" src="'+resource('machine')+'"></button>'
  }
@@ -146,7 +148,7 @@ function show(title,body,ico='paper',wide=false){
  if(!dialog.open)dialog.showModal()
  $('box').scrollTop=0
 }
-function closeBox(){arcade.close();dialog.close();near='';trade=null;course=-1;keys.clear()}
+function closeBox(){table.leave();arcade.close();dialog.close();near='';trade=null;course=-1;keys.clear()}
 function feedback(s){$('feedback').textContent=s;note(195)}
 function enter(i){
  S.room=i;S.player={x:768,y:818,dir:2};scene();save();note(330);note(493,.2,.04,.07)
@@ -203,11 +205,13 @@ function headTo(key){
  if(a==='door')go(doors()[+n],key)
  if(a==='leave')go(exitDoor,key)
  if(a==='arcade'&&S.room===2&&!trip)go(stand,key)
+ if(a==='dealer'&&S.room===2&&!trip)go(seat,key)
  if(a==='speak'){let q=guest();go(point(q.x,q.y+(S.room<0?85:144)),key)}
 }
 function perform(key){
  stop()
  if(key==='speak'){S.player.dir=2;talk(S.room<0?6:S.room)}
+ else if(key==='dealer'&&S.room===2&&!trip){S.player.dir=-1;table.open()}
  else if(key==='arcade'&&S.room===2&&!trip){S.player.dir=1;arcade.open()}
  else if(key==='leave')leave()
  else if(key.startsWith('door:'))enter(+key.split(':')[1])
@@ -220,6 +224,7 @@ function interact(){
 function proximity(){
  let p=S.player,found='',label=''
  if(S.room===2&&dist(p,cabinet)<209){found='arcade';label='使用游艺机'}
+ else if(S.room===2&&dist(p,dealer)<191){found='dealer';label=S.table?'继续牌局':'与洛奇打牌'}
  else if(dist(p,guest())<(S.room<0?116:164)){found='speak';label='交谈'}
  else if(S.room>=0){
  if(dist(p,exitDoor)<90){found='leave';label='离开'}
@@ -316,7 +321,7 @@ function talk(i){
  if(job===1&&S.port===1)choices.push(opt('交付信件','deliver','+120 金币'))
  if(job===2&&S.port===0)choices.push(opt('交付 3 箱香料','spice','+260 金币'))
  choices.push(opt('海盗悬赏','patrol:board',patrol.target()?.name||'可演练'),opt('查看航海日志','log'));break}
- case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('去右侧的游艺机','arcade','金币游戏')];break
+ case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('找左侧的牌手洛奇','dealer',S.table?'继续牌局':'双人对战'),opt('去右侧的游艺机','arcade','金币游戏')];break
  case 3:msg='楼上能听见潮声。睡个好觉，明天再看行情吧。住宿还送两份早餐。';choices=[opt('休息一晚','rest','8 金币'),opt('帮厨一天','work','+18 金币')];break
  case 4:msg='星帆号的船体耐久还有 '+S.hull+'。每次出海前都要好好检查船板。';choices=[opt('战舰改装','patrol:refit','舰炮与装甲'),opt('修复船体','repair',repair?repair+' 金币':'已完好',!repair),opt('扩建货舱','expand',S.capacity<40?'加 5 格 · 160 金币':'已满级',S.capacity>=40),opt('亲手修船','patch','1 天 · +25 耐久',!repair)];break
  case 5:msg=(depotRate()===1?'这里是补给港，干粮只收半价。':'')+'航行每天消耗一份补给。出航前可以加购干粮，记得检查船体耐久。';choices=[opt('选择目的港','sail'),opt('自由航行','free','亲自掌舵'),opt('补满物资','refill',space?space*depotRate()+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
@@ -361,7 +366,7 @@ function showSave(){
  show('航海存档','<p>当前进度　<b>'+where(S)+' · 第 '+S.day+' 天</b></p><div class="notice">手动存档<br>'+(s?where(s)+' · 第 '+s.day+' 天 · '+s.money+' 金币':'<small>暂无存档</small>')+'</div>'+options(opt(s?'覆盖手动存档':'保存当前进度','store'),opt('读取手动存档','restore','›',!s),opt('重新开始','reset'))+'<p class="dim">自动保存与手动存档分别保存在本机当前浏览器中。清除网站数据将移除存档。</p>','log')
 }
 function help(){
- show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>海盗悬赏</b><br>点顶部双剑或拜访总督，选一艘敌舰免费演练。接令后可以选择自动航线或亲自出击。战胜目标可领一次赏金，脱身后仍可追击。去造船厂升级舰炮和装甲。</p><p><b>回合海战</b><br>按 1 至 4 下令。我方先动，击败敌船即可阻止还击。防御装填可抵挡齐射，下一炮增加 16 点伤害，不可叠加。近距能接舷破防，远距可安全撤离。</p><p><b>自由航行</b><br>从海图或码头选择自由航行。用方向键、WASD 或八向舵盘改向，松开后保持航向。点海面可沿直线驶向该点，途经陆地会收帆。空格收放帆，M 标记目的港，E 靠港。雾中和无风带航速降低。</p><p><b>船务</b><br>出发港可购买远航干粮、船猫和青柠汁。每航行一天消耗一份干粮，每两天扣一点耐久。海上自动保存，遇险时可请求拖航。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 黑帆悬赏　V0.6</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.6.html">下载单文件离线版</a>'),'log')
+ show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>海盗悬赏</b><br>点顶部双剑或拜访总督，选一艘敌舰免费演练。接令后可以选择自动航线或亲自出击。战胜目标可领一次赏金，脱身后仍可追击。去造船厂升级舰炮和装甲。</p><p><b>回合海战</b><br>按 1 至 4 下令。我方先动，击败敌船即可阻止还击。防御装填可抵挡齐射，下一炮增加 16 点伤害，不可叠加。近距能接舷破防，远距可安全撤离。</p><p><b>自由航行</b><br>从海图或码头选择自由航行。用方向键、WASD 或八向舵盘改向，松开后保持航向。点海面可沿直线驶向该点，途经陆地会收帆。空格收放帆，M 标记目的港，E 靠港。雾中和无风带航速降低。</p><p><b>船务</b><br>出发港可购买远航干粮、船猫和青柠汁。每航行一天消耗一份干粮，每两天扣一点耐久。海上自动保存，遇险时可请求拖航。</p><p><b>潮汐牌局</b><br>进酒馆，点左侧的牌手洛奇。每局最多三轮，点选至多三张换牌，再选一张小丑牌加分，双方亮牌比分。每种小丑每局限用一次。胜利净赚所押金币，平局退还本金。临时离席后可回到任意酒馆续玩。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 潮汐牌局　V0.6.1</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.6.1.html">下载单文件离线版</a>'),'log')
 }
 function confirmLoad(key){
  if(key==='store'&&!load(SLOT))return storeGame()
@@ -425,7 +430,8 @@ function act(key){
  case 'log':log();break
  case 'help':help();break
  case 'door':case 'leave':case 'speak':headTo(key);break
- case 'arcade':if(dialog.open)closeBox();headTo('arcade');break
+ case 'arcade':case 'dealer':if(dialog.open)closeBox();headTo(k);break
+ case 'table':table.action(val);break
  case 'play':arcade.action(val);break
  case 'talk':talk(S.room<0?6:S.room);break
  case 'visit':visit(n);break
@@ -457,6 +463,7 @@ view.addEventListener('pointerdown',e=>{
  const b=view.getBoundingClientRect(),p=point((e.clientX-b.x)/b.width*1536,(e.clientY-b.y)/b.height*1024)
  if(trip)return
  view.focus({preventScroll:true})
+ if(S.room===2&&Math.abs(p.x-dealer.x)<74&&p.y>=dealer.y-185&&p.y<=dealer.y+15)return headTo('dealer')
  if(Math.abs(p.x-guest().x)<70&&p.y>=guest().y-152&&p.y<guest().y+14)return headTo('speak')
  if(S.room>=0){
  if(p.y>906&&Math.abs(p.x-768)<130)return headTo('leave')
@@ -475,6 +482,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog&&!patrol.current()&&!['
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return
  if(dialog.open){
+   if($('tideTable')&&!e.repeat)table.key(e)
    if($('battle')&&/^[1-4]$/.test(e.key)&&!e.repeat)patrol.action(String(+e.key-1))
    return
  }
@@ -525,6 +533,7 @@ function render(dt){
  }
  const npc=guest(),inside=S.room>=0
  const drawNpc=()=>actor(g,npc.x,npc.y,inside?S.room+1:7,0,clock,false,inside?5.6:3.8)
+ if(S.room===2)actor(g,dealer.x,dealer.y,8,0,clock,false,5.6)
  if(p.y>=npc.y)drawNpc()
  actor(g,p.x,p.y,0,p.dir,clock,walk,inside?5:4,true)
  if(p.y<npc.y)drawNpc()
@@ -536,6 +545,6 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 utilities();$('clickTip').insertAdjacentHTML('afterbegin',lineIcon('mouse'))
-scene();if(S.sea)helm.enterSea();if(S.fight)patrol.resume();save();requestAnimationFrame(frame)
+scene();if(S.sea)helm.enterSea();if(S.fight)patrol.resume();if(S.table?.seated&&S.room===2&&!trip)table.open();save();requestAnimationFrame(frame)
 const images=['haven','rooms','faces','north','amber','sea'].map(k=>{let m=new Image();m.src=resource(k);return m})
 Promise.all([images[S.room>=0?1:[0,3,4][skin(S.port)]].decode(),images[2].decode()]).then(()=>$('splash').remove()).catch(()=>{$('splash').innerHTML='地图载入失败，请刷新页面。'})
