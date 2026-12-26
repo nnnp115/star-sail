@@ -70,7 +70,7 @@ const encounters=(()=>{
     trip.card=key
     if(S.sea){S.sea.pending=key;save()}
     show(title,'<canvas id="seascape" width="432" height="108" aria-hidden="true"></canvas><p>'+body+'</p>'+
-     options(...choices.map(([id,label,e])=>opt(label,'choice:'+id,summary(e),!available(e)))),'sail')
+     (key==='raider'?patrol.raider():'')+options(...choices.map(([id,label,e])=>opt(label,'choice:'+id,summary(e),!available(e)))),'sail')
     $('heading').querySelector('.close').remove()
     paint(key)
     note(294,.19,.055);note(392,.22,.05,.17)
@@ -82,8 +82,11 @@ const encounters=(()=>{
     if(!choice||!available(choice[2]))return
     const [,label,e]=choice,key=trip.card
     const result=title+' · '+label+'，'+summary(e)
+    finish(key,id,e,result)
+  }
+  function finish(key,id,e,result){
     closeBox()
-    trip.card=null
+    trip.card=null;trip.foe=null
     if(S.sea){
       helm.resolve(key,e,result)
     }else{
@@ -135,5 +138,5 @@ const encounters=(()=>{
     }
     if(k==='fog')for(let i=0;i<12;i++)rect(i*51%170,10+i*3,92,6,'#cae4e563')
   }
-  return {choose,present,resolve,cards}
+  return {choose,present,resolve,finish,cards}
 })()

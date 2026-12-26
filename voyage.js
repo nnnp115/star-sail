@@ -74,7 +74,7 @@ const voyageUI=(()=>{
      '<div class="products">'+(S.visited.includes(r.id)?'已到访':'未到访')+'　当地特产 · <b>'+items[p.special]+'</b>'+(p.supply?'<br>补给港 · 干粮半价':'')+'</div>'+
      '<div class="manifest"><div>所需补给 <b>'+r.days+' 份</b></div><div>船上现有 <b>'+S.supplies+' 份</b></div>'+
      (r.extra?'<div>加购 '+r.extra+' 份 <b>−'+r.cost+' 金币</b></div>':'')+'</div>'+
-     (r.issue?'<div class="caution">'+r.issue+'</div>':'<div class="description">'+(r.days>=15?'远航装载额外干粮，预留一天应急补给。':'如遇风浪，绕行将多消耗一天补给。')+'</div>')+
+     (r.issue?'<div class="caution">'+r.issue+'</div>':'<div class="description">'+(patrol.target()?'途中将遭遇悬赏目标「'+patrol.target().name+'」。':r.days>=15?'远航装载额外干粮，预留一天应急补给。':'如遇风浪，绕行将多消耗一天补给。')+'</div>')+
      '<div class="ship-actions">'+btn('比较货价','atlas:prices')+btn('标记并自由航行','free')+
      (r.issue?btn('回港整备','backmap','primary'):btn(icon('sail')+(r.cost?'购粮并自动航行':'自动航行'),'depart','primary'))+'</div>'
    $('passage').scrollTop=0
@@ -89,6 +89,7 @@ const voyageUI=(()=>{
    show(ports[S.port]+' → '+ports[picked],'<div>预计第 '+(S.day+r.days)+' 天到港，遇风浪可能延迟。</div><table><thead><tr><th>货物</th><th>本港买价</th><th>预计卖价</th><th>每箱差价</th></tr></thead><tbody>'+t+'</tbody></table>'+row(btn('返回航线','close','primary')),'cargo',true)
  }
  function sailing(){
+   $('book').hidden=true;$('passage').hidden=false
    $('shell').classList.add('underway')
    $('passage').innerHTML=info(trip.route)+
      '<div class="position-readout"><span id="locator"></span><span id="coords"></span></div>'+
@@ -132,7 +133,7 @@ function depart(){
 function eventAtSea(){
  const pos=navigation.position(trip.route.path,trip.progress)
  pos.x=navigation.wrap(pos.x)
- encounters.present(encounters.choose(pos,Math.floor(trip.n*trip.progress),S.lastEncounter))
+ encounters.present(patrol.target()?'raider':encounters.choose(pos,Math.floor(trip.n*trip.progress),S.lastEncounter))
 }
 function arrive(){
  const {to,n,route,effect:e={},report}=trip
@@ -142,6 +143,7 @@ function arrive(){
  S.hull=Math.max(0,S.hull-route.wear+(e.hull||0))
  S.rep+=2+(e.rep||0);S.voyages++
  if(e.lime)S.lime+=e.lime
+ patrol.settle()
  S.lastEncounter=trip.lastEncounter
  if(report)entry(report)
  const first=!S.visited.includes(to)

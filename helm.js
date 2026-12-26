@@ -87,7 +87,7 @@ const helm=(()=>{
    if(trip.phase!=='map')return
    const {x,y}=harbors[S.port]
    S.sea={x,y,angle:90,moving:false,aim:null,goal,days:0,part:0,miles:0,extra:0,rate:1,
-     next:125+Math.random()*75,trail:[{x,y}],slow:0,fog:0,pending:null,previous:S.lastEncounter||null}
+     hunt:patrol.target()?.miles||0,next:125+Math.random()*75,trail:[{x,y}],slow:0,fog:0,pending:null,previous:S.lastEncounter||null}
    enterSea()
  }
  function enterSea(){
@@ -120,6 +120,7 @@ const helm=(()=>{
    message(s.miles?'已收帆，选择方向继续航行':'按方向键或点海面启航 · 空格收帆')
    globe.size();globe.centerShip(s,true)
    refresh();globe.draw();save()
+   if(S.fight)return
    if(s.pending)encounters.present(s.pending)
    else if(dock===S.port&&(S.hull<20||!fuel()))menu()
    else if(dock<0&&(!fuel()||!S.hull))distress()
@@ -271,6 +272,7 @@ const helm=(()=>{
  }
  function resolve(key,e,text){
    const s=S.sea
+   if(key==='raider')s.hunt=patrol.target()?s.miles+180:0
    s.pending=null;s.previous=key;S.lastEncounter=key;trip.phase='free'
    if(e.days){elapse(e.days);nextDay()}
    if(e.food>0){
@@ -308,7 +310,8 @@ const helm=(()=>{
    $('chartDay').textContent='第 '+S.day+' 天'
    $('deckNote').textContent=notice&&clock<noticeTime?notice:
      s.fog?'浓雾 · 能见度降低':s.slow?'减速航行中':dock>=0&&!s.moving?'已在'+ports[dock]+'锚地，可按 E 靠港':
-     fuel()<=3?'补给仅剩 '+fuel()+' 份，请尽快靠港':s.aim&&s.moving?'直航中 · 注意前方海岸':s.moving?'出海 '+s.days+' 天 · 保持航向':'轻触海面或舵盘继续航行'
+     fuel()<=3?'补给仅剩 '+fuel()+' 份，请尽快靠港':
+     s.hunt&&patrol.target()?'追击'+patrol.target().name+' · 约 '+Math.ceil(Math.max(0,s.hunt-s.miles))+' 海里':s.aim&&s.moving?'直航中 · 注意前方海岸':s.moving?'出海 '+s.days+' 天 · 保持航向':'轻触海面或舵盘继续航行'
    paintAt=clock+.14
  }
  function advance(dt){
@@ -342,9 +345,10 @@ const helm=(()=>{
      return
    }
    if(remaining<=distance+.01&&s.moving){halt('已到达指定海面');save()}
-   if(s.miles>=s.next&&dock<0){
+   const chase=s.hunt&&patrol.target()&&s.miles>=s.hunt
+   if((chase||s.miles>=s.next)&&dock<0){
      s.next=s.miles+350+Math.random()*480
-     const key=encounters.choose(s,s.days,s.previous)
+     const key=chase?'raider':encounters.choose(s,s.days,s.previous)
      halt('',true);refresh();encounters.present(key)
    }
  }

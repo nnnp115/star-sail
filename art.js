@@ -1,6 +1,7 @@
 "use strict";
 // 原创像素图标。以 16×16 网格绘制，再由浏览器整像素缩放。
 const toolsArt={
+ patrol:'M3 3l4 1 12 13-2 2L4 7z M14 20l6-6 M18 18l3 3 M3 21l3-3 M4 14l6 6 M5 17l4-4 M14 8l3-4 4-1-1 4-4 4',
  sound:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
  mute:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6l-6 6',
  save:'M4 3h13l4 4v14H3V3z M7 3v6h9V3 M7 20v-7h10v7',
