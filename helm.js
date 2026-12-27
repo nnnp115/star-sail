@@ -63,7 +63,7 @@ const helm=(()=>{
    const wind=wrap((Math.abs(s.y)<27?255:75)+38*Math.sin(t+s.x*rad)+21*Math.sin(s.y*.35))
    const current=wrap(90+125*Math.sin(s.x*.044)+s.y*.7)
    const strength=Math.round(13+6*Math.cos(t*.8+s.x*.13))
-   const speed=(6.8+strength*.19*Math.cos((wind-s.angle)*rad)+1.25*Math.cos((current-s.angle)*rad))*(s.slow>0||s.fog>0 ? .5 : 1)
+   const speed=(6.8+strength*.19*Math.cos((wind-s.angle)*rad)+1.25*Math.cos((current-s.angle)*rad))*(s.slow>0||s.fog>0 ? .5 : 1)*(1+fleet.stats().speed/100)
    return {wind,current,strength,speed}
  }
  function message(text){
@@ -178,7 +178,7 @@ const helm=(()=>{
      opt('领养船猫','helm:cat',S.cat?'已在船上':'40 金币 · 预防鼠患',S.cat||S.money<40),
      opt('青柠汁 × 1','helm:lime','8 金币 · 防治坏血病',S.money<8||S.lime>=9)):''
    const status=S.hull<20&&home?'耐久低于 20，靠港后请去造船厂修船。':!fuel()?'干粮耗尽，请补充干粮或靠港。':'点海面直航，碰到海岸会收帆。距锚地 22 海里内可按 E 靠港。'
-   show('星帆号 · 船务','<div class="notice">金币 '+S.money+'　补给 '+fuel()+'　耐久 '+S.hull+'<br>船猫 '+(S.cat?'在船':'无')+'　青柠汁 '+(S.lime||0)+'　出海 '+s.days+' 天</div><p class="dim">'+status+'</p>'+gear+
+   show(fleet.title()+' · 船务','<div class="notice">金币 '+S.money+'　补给 '+fuel()+'　耐久 '+S.hull+'<br>船猫 '+(S.cat?'在船':'无')+'　青柠汁 '+(S.lime||0)+'　出海 '+s.days+' 天'+(fleet.sailing()?'<br>'+fleet.line():'')+'</div><p class="dim">'+status+'</p>'+gear+
     options(opt('查看航海记录','helm:log'),home?opt('靠回'+ports[S.port],'helm:dock'):opt('请求拖回'+ports[S.port],'helm:rescue','最多 '+cost+' 金币 · 2 天'),opt('回到甲板','helm:close')),'sail')
    save()
  }

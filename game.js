@@ -26,7 +26,7 @@ const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
 const point=(x,y)=>({x,y})
 const total=arr=>arr.reduce((a,b)=>a+b,0)
 const blank=()=>({
- version:3,guard:patrol.fresh(),port:0,day:1,room:-1,player:{x:768,y:565,dir:0},
+ version:3,fleet:fleet.fresh(),guard:patrol.fresh(),port:0,day:1,room:-1,player:{x:768,y:565,dir:0},
  money:500,stock:items.map(()=>0),cost:items.map(()=>0),capacity:20,supplies:12,hull:100,
  rep:0,step:0,visited:[0],voyages:0,
  diary:['第 1 天 · 星帆号停靠在晴湾港。总督正在招募船长。']
@@ -37,6 +37,7 @@ function load(key){
    if(!s||s.version!==3||!ports[s.port]||!s.player||![6,items.length].includes(s.stock.length)||s.cost.length!==s.stock.length)return
    while(s.stock.length<items.length){s.stock.push(0);s.cost.push(0)}
    if(!s.guard)s.guard=patrol.fresh()
+   if(!s.fleet)s.fleet=fleet.fresh()
    return s
  }catch{}
 }
@@ -73,8 +74,14 @@ function save(key=AUTO){
 }
 function entry(text){S.diary.unshift('第 '+S.day+' 天 · '+text);S.diary.length=Math.min(40,S.diary.length)}
 function toast(s){clearTimeout(toastId);$('toast').textContent=s;$('toast').classList.add('show');toastId=setTimeout(()=>{ $('toast').classList.remove('show') },2600)}
+function fleetIndicator(){
+ const nav=$('utilities').querySelector('[data-act="fleet:open"]')
+ nav.dataset.count=1+S.fleet.active.length
+ nav.title=fleet.sailing()?fleet.line():'舰队 · 造船与编队'
+}
 function utilities(){
- $('utilities').innerHTML=[['patrol','悬赏','patrol:board'],[muted?'mute':'sound',muted?'静音':'音乐','music'],['save','存档','save'],['help','帮助','help'],['full','全屏','full']].map(([ico,t,k])=>'<button data-act="'+k+'" title="'+(k==='music'?(muted?'开启音乐':'关闭音乐'):t)+'" aria-label="'+t+'">'+lineIcon(ico)+(k==='full'?'':'<span>'+t+'</span>')+'</button>').join('')
+ $('utilities').innerHTML=[['fleet','舰队','fleet:open'],['patrol','悬赏','patrol:board'],[muted?'mute':'sound',muted?'静音':'音乐','music'],['save','存档','save'],['help','帮助','help'],['full','全屏','full']].map(([ico,t,k])=>'<button data-act="'+k+'" title="'+(k==='music'?(muted?'开启音乐':'关闭音乐'):t)+'" aria-label="'+t+'">'+lineIcon(ico)+(k==='full'?'':'<span>'+t+'</span>')+'</button>').join('')
+ fleetIndicator()
 }
 const btn=(text,key,cls='',disabled=false)=>'<button class="btn '+cls+'" data-act="'+key+'" '+(disabled?'disabled':'')+'>'+text+'</button>'
 const opt=(t,key,right='›',disabled=false)=>btn('<span>'+t+'</span><small>'+right+'</small>',key,'',disabled)
@@ -89,10 +96,11 @@ function quest(){
  return ['环球航行','已到访 '+S.visited.length+' / '+ports.length+' 港，继续探索世界。']
 }
 function hud(){
+ fleetIndicator()
  const rank=S.rep>=100?'传奇船长':S.rep>=50?'远洋船长':S.rep>=20?'商船船长':'见习船长'
  $('shell').classList.toggle('on-hunt',!!patrol.target())
  $('captain').innerHTML=face(0)+'<div><strong>里昂·维加</strong><small><span class="level">Lv.'+(1+Math.floor(S.rep/20))+'</span>'+rank+'</small></div>'
- $('stats').innerHTML=stat('gold','金币',S.money)+stat('cargo','货舱',total(S.stock),S.capacity)+stat('supply','补给',S.supplies,15,S.supplies<4)+stat('hull','船体',S.hull,100,S.hull<30)
+ $('stats').innerHTML=stat('gold','金币',S.money)+stat('cargo','货舱',total(S.stock),fleet.capacity())+stat('supply','补给',S.supplies,15,S.supplies<4)+stat('hull','船体',S.hull,100,S.hull<30)
  $('quest').innerHTML='<strong>'+icon('paper')+' '+quest()[0]+'</strong><span>'+quest()[1]+'</span>'
  $('controls').innerHTML=btn(icon('cargo')+'货舱','cargo')+btn(icon('log')+'日志','log')+btn(icon('map')+'<span><span class="world-prefix">世界</span>海图</span>','map')+btn(icon('sail')+'出航','sail','primary')
  $('location').innerHTML=icon('anchor')+(trip?'星辉海域':ports[S.port]+(S.room<0?(S.port<3?'':' · '+harbors[S.port].country):' · '+shops[S.room]))+'<span>'+icon('sun')+'第 '+S.day+' 天</span>'
@@ -217,6 +225,10 @@ function perform(key){
  else if(key==='dealer'&&inTavern()){S.player.dir=-1;table.open()}
  else if(key==='arcade'&&inTavern()){S.player.dir=1;arcade.open()}
  else if(key==='leave')leave()
+ else if(key.startsWith('shipyard:')){
+   const order=key.slice(9)
+   enter(4);fleet.inspect(+order.at(-1),order.startsWith('buy'))
+ }
  else if(key.startsWith('door:'))enter(+key.split(':')[1])
 }
 function interact(){
@@ -271,11 +283,11 @@ const sellPrice=(i,port=S.port,d=S.day)=>Math.floor(price(i,port,d)*.9)
 const avg=i=>S.stock[i]?S.cost[i]/S.stock[i]:0
 function market(){
  const t=items.map((it,i)=>'<tr><td>'+it+'</td><td>'+S.stock[i]+'</td><td>'+price(i)+'</td><td>'+sellPrice(i)+'</td><td>'+btn('买入','buy:'+i)+'</td><td>'+btn('卖出','sell:'+i,'',!S.stock[i])+'</td></tr>').join('')
- show('交易所 · '+ports[S.port],'<div class="dim">'+icon('gold')+' '+S.money+' 金币　'+icon('cargo')+' '+total(S.stock)+' / '+S.capacity+'</div><table><thead><tr><th>货物</th><th>持有</th><th>买价</th><th>卖价</th><th colspan="2">交易</th></tr></thead><tbody>'+t+'</tbody></table><p class="dim">价格每日更新。每箱占一格货舱，货舱内可查看买入均价。</p>'+row(btn('返回交谈','talk'),btn('查看货舱','cargo')), 'market',true)
+ show('交易所 · '+ports[S.port],'<div class="dim">'+icon('gold')+' '+S.money+' 金币　'+icon('cargo')+' '+total(S.stock)+' / '+fleet.capacity()+'</div><table><thead><tr><th>货物</th><th>持有</th><th>买价</th><th>卖价</th><th colspan="2">交易</th></tr></thead><tbody>'+t+'</tbody></table><p class="dim">价格每日更新。每箱占一格货舱，货舱内可查看买入均价。</p>'+row(btn('返回交谈','talk'),btn('查看货舱','cargo')), 'market',true)
 }
 function order(i,buy){
  const cost=buy?price(i):sellPrice(i)
- const max=buy?Math.min(Math.floor(S.money/cost),S.capacity-total(S.stock)):S.stock[i]
+ const max=buy?Math.min(Math.floor(S.money/cost),fleet.capacity()-total(S.stock)):S.stock[i]
  if(max<=0)return feedback(buy?(S.money<cost?'金币不足。':'货舱已满。'):'没有该货物。')
  trade={i,buy,cost,max,n:1}
  show((buy?'买入':'卖出')+' · '+items[i],'<p>每箱 <b>'+cost+'</b> 金币　持有 '+S.stock[i]+' 箱</p>'+row(btn('−','less'),'<div class="qty" id="units"></div>',btn('＋','more'),btn('全部','max'))+'<p><input type="range" min="1" max="'+max+'" id="slider" aria-label="交易数量" value="1"></p><div class="notice" id="summary"></div>'+row(btn('返回','market'),btn(buy?'确认买入':'确认卖出','deal','primary')),'cargo')
@@ -300,7 +312,7 @@ function deal(){
 }
 function cargo(){
  const t=items.map((it,i)=>'<tr><td>'+it+'</td><td>'+S.stock[i]+'</td><td>'+(S.stock[i]?avg(i).toFixed(1):'—')+'</td><td>'+sellPrice(i)+'</td></tr>').join('')
- show('星帆号 · 货舱','<div class="dim">已装载 '+total(S.stock)+' / '+S.capacity+' 箱　船长声望 '+S.rep+'</div><table><thead><tr><th>货物</th><th>数量</th><th>均价</th><th>本港卖价</th></tr></thead><tbody>'+t+'</tbody></table>'+ (S.step===1?'<p>'+icon('paper')+' 总督的密封信件（不占货舱）</p>':'')+row(btn('关闭','close'),btn(S.room===0?'找商人':'前往交易所','visit:0','primary')),'cargo')
+ show(fleet.title()+' · 货舱','<div class="dim">已装载 '+total(S.stock)+' / '+fleet.capacity()+' 箱　船长声望 '+S.rep+'</div><table><thead><tr><th>货物</th><th>数量</th><th>均价</th><th>本港卖价</th></tr></thead><tbody>'+t+'</tbody></table>'+ (S.step===1?'<p>'+icon('paper')+' 总督的密封信件（不占货舱）</p>':'')+row(btn('关闭','close'),btn(S.room===0?'找商人':'前往交易所','visit:0','primary')),'cargo')
 }
 function log(){
  const [title,detail]=quest()
@@ -326,7 +338,7 @@ function talk(i){
  choices.push(opt('海盗悬赏','patrol:board',patrol.target()?.name||'可演练'),opt('查看航海日志','log'));break}
  case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('找左侧的牌手洛奇','dealer',S.table?'继续牌局':'双人对战'),opt('去右侧的游艺机','arcade','金币游戏')];break
  case 3:msg='楼上能听见潮声。睡个好觉，明天再看行情吧。住宿还送两份早餐。';choices=[opt('休息一晚','rest','8 金币'),opt('帮厨一天','work','+18 金币')];break
- case 4:msg='星帆号的船体耐久还有 '+S.hull+'。每次出海前都要好好检查船板。';choices=[opt('战舰改装','patrol:refit','舰炮与装甲'),opt('修复船体','repair',repair?repair+' 金币':'已完好',!repair),opt('扩建货舱','expand',S.capacity<40?'加 5 格 · 160 金币':'已满级',S.capacity>=40),opt('亲手修船','patch','1 天 · +25 耐久',!repair)];break
+ case 4:msg='旗舰星帆号的耐久还有 '+S.hull+'。每次出海前都要好好检查船板。';choices=[opt('购船与编队','fleet:open','随行 '+(1+S.fleet.active.length)+' / 3 艘'),opt('战舰改装','patrol:refit','舰炮与装甲'),opt('修复船体','repair',repair?repair+' 金币':'已完好',!repair),opt('扩建旗舰货舱','expand',S.capacity<40?'加 5 格 · 160 金币':'已满级',S.capacity>=40),opt('亲手修船','patch','1 天 · +25 耐久',!repair)];break
  case 5:msg=(depotRate()===1?'这里是补给港，干粮只收半价。':'')+'航行每天消耗一份补给。出航前可以加购干粮，记得检查船体耐久。';choices=[opt('选择目的港','sail'),opt('自由航行','free','亲自掌舵'),opt('补满物资','refill',space?space*depotRate()+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
  case 6:msg='我是伊芙，正在为这片海域绘图。第一次出海？先去总督府接封信，再去交易所挑几箱特产。';choices=[opt('查看海图','map'),opt('请教航行方法','help')];break
  }
@@ -343,7 +355,7 @@ function service(k){
  work:[-18,'帮厨一天，赚了 18 金币。',()=>S.day++],
  repair:[fix,'船体修复如新。',()=>S.hull=100],
  patch:[0,'花了一天修船，耐久恢复至 '+Math.min(100,S.hull+25)+'。',()=>{S.hull=Math.min(100,S.hull+25);S.day++}],
- expand:[160,'扩建完成！货舱可装 '+(S.capacity+5)+' 箱。',()=>S.capacity+=5],
+ expand:[160,'扩建完成！货舱可装 '+(fleet.capacity()+5)+' 箱。',()=>S.capacity+=5],
  refill:[gap*depotRate(),'已补满物资，共 15 份。',()=>S.supplies=15],
  dockjob:[-10,'在码头忙了一天，获得 10 金币和干粮。',()=>{S.day++;S.supplies=Math.min(15,S.supplies+3)}]
  }
@@ -354,9 +366,10 @@ function service(k){
  speech(S.room,msg,options(opt('继续交谈','talk'),opt('结束交谈','close')))
 }
 function rumor(){
+ const timetable=navigation.schedule(S.port)
  let best={gain:-Infinity}
  items.forEach((it,i)=>ports.forEach((p,j)=>{
- const r=navigation.routes(S.port).list[j],to=sellPrice(i,j,S.day+r.days),gain=(to-price(i))/Math.max(3,r.days)
+ const r=timetable[j],to=sellPrice(i,j,S.day+r.days),gain=(to-price(i))/Math.max(3,r.days)
  if(j!==S.port&&gain>best.gain)best={it,i,p,to,gain}
  }))
  const {it,i,p,to}=best
@@ -369,7 +382,7 @@ function showSave(){
  show('航海存档','<p>当前进度　<b>'+where(S)+' · 第 '+S.day+' 天</b></p><div class="notice">手动存档<br>'+(s?where(s)+' · 第 '+s.day+' 天 · '+s.money+' 金币':'<small>暂无存档</small>')+'</div>'+options(opt(s?'覆盖手动存档':'保存当前进度','store'),opt('读取手动存档','restore','›',!s),opt('重新开始','reset'))+'<p class="dim">自动保存与手动存档分别保存在本机当前浏览器中。清除网站数据将移除存档。</p>','log')
 }
 function help(){
- show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>海盗悬赏</b><br>点顶部双剑或拜访总督，选一艘敌舰免费演练。接令后可以选择自动航线或亲自出击。战胜目标可领一次赏金，脱身后仍可追击。去造船厂升级舰炮和装甲。</p><p><b>回合海战</b><br>按 1 至 4 下令。我方先动，击败敌船即可阻止还击。防御装填可抵挡齐射，下一炮增加 16 点伤害，不可叠加。近距能接舷破防，远距可安全撤离。</p><p><b>自由航行</b><br>从海图或码头选择自由航行。用方向键、WASD 或八向舵盘改向，松开后保持航向。点海面可沿直线驶向该点，途经陆地会收帆。空格收放帆，M 标记目的港，E 靠港。雾中和无风带航速降低。</p><p><b>船务</b><br>出发港可购买远航干粮、船猫和青柠汁。每航行一天消耗一份干粮，每两天扣一点耐久。海上自动保存，遇险时可请求拖航。</p><p><b>潮汐牌局</b><br>在任一港口的酒馆，点击左侧的洛奇或他的名牌，也可以找酒馆老板带路。每局最多三轮，点选至多三张换牌，再选一张小丑牌加分，双方亮牌比分。每种小丑每局限用一次。胜利净赚所押金币，平局退还本金。临时离席后可回到任意酒馆续玩。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 潮汐牌局　V0.6.2</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.6.2.html">下载单文件离线版</a>'),'log')
+ show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>群星舰队</b><br>在港口点顶部的舰队按钮或按 F。选船后自动前往造船厂，确认才会扣款。最多两艘僚船随行，留港的船可在任意港口重新编入，出售返还六成。舰队共用货舱、补给和耐久。纵列加速，横列增强炮击，护卫减少受伤。每场海战按 5 可发动一次协同齐射，每艘僚船额外增加 10 点炮击。</p><p><b>海盗悬赏</b><br>点顶部双剑或拜访总督，选一艘敌舰免费演练。接令后可以选择自动航线或亲自出击。战胜目标可领一次赏金，脱身后仍可追击。去造船厂升级舰炮和装甲。</p><p><b>回合海战</b><br>按 1 至 4 下达常规指令，编有僚船时可按 5 协同齐射。我方先动，击败敌船即可阻止还击。防御装填可抵挡齐射，下一炮增加 16 点伤害，不可叠加。近距能接舷破防，远距可安全撤离。</p><p><b>自由航行</b><br>从海图或码头选择自由航行。用方向键、WASD 或八向舵盘改向，松开后保持航向。点海面可沿直线驶向该点，途经陆地会收帆。空格收放帆，M 标记目的港，E 靠港。雾中和无风带航速降低。</p><p><b>船务</b><br>出发港可购买远航干粮、船猫和青柠汁。每航行一天消耗一份干粮，每两天扣一点耐久。海上自动保存，遇险时可请求拖航。</p><p><b>潮汐牌局</b><br>在任一港口的酒馆，点击左侧的洛奇或他的名牌，也可以找酒馆老板带路。每局最多三轮，点选至多三张换牌，再选一张小丑牌加分，双方亮牌比分。每种小丑每局限用一次。胜利净赚所押金币，平局退还本金。临时离席后可回到任意酒馆续玩。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 群星舰队　V0.7</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.7.html">下载单文件离线版</a>'),'log')
 }
 function confirmLoad(key){
  if(key==='store'&&!load(SLOT))return storeGame()
@@ -430,6 +443,7 @@ function act(key){
  case 'close':if(trip?.phase==='map'&&!dialog.open)voyageUI.list();else closeBox();break
  case 'atlas':voyageUI.control(val);break
  case 'cargo':cargo();break
+ case 'fleet':fleet.action(val);break
  case 'log':log();break
  case 'help':help();break
  case 'door':case 'leave':case 'speak':headTo(key);break
@@ -485,7 +499,7 @@ window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return
  if(dialog.open){
    if($('tideTable')&&!e.repeat)table.key(e)
-   if($('battle')&&/^[1-4]$/.test(e.key)&&!e.repeat)patrol.action(String(+e.key-1))
+   if($('battle')&&/^[1-5]$/.test(e.key)&&!e.repeat)patrol.action(String(+e.key-1))
    return
  }
  const k=e.key.toLowerCase()
@@ -502,6 +516,7 @@ window.addEventListener('keydown',e=>{
  return
  }
  if(trip){if(trip.phase==='map'&&e.target.tagName!=='INPUT'&&['+','=','-'].includes(k))globe.control(k==='-'?'minus':'plus');return}
+ if(k==='f'&&!e.repeat)return fleet.action('open')
  if(k==='m'&&!e.repeat)return chart()
  if(['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
  e.preventDefault();path=[];intent=null;keys.add(k)
@@ -543,6 +558,7 @@ function frame(t){
  const dt=Math.min(.05,(t-lastFrame)/1000);lastFrame=t
  if(!document.hidden&&!dialog.open){clock+=dt;step(dt);render(dt)}
  else if(!document.hidden&&dialog.open&&patrol.current())patrol.frame(t)
+ else if(!document.hidden&&dialog.open&&!reduced&&$('fl-sea'))fleetArt.frame($('fl-sea'),t/1000)
  requestAnimationFrame(frame)
 }
 utilities();$('clickTip').insertAdjacentHTML('afterbegin',lineIcon('mouse'))

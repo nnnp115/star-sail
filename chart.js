@@ -239,6 +239,7 @@ const globe=(()=>{
     ctx.globalAlpha=1
     ctx.beginPath();ctx.moveTo(0,-radius-12);ctx.lineTo(7,-radius+4);ctx.lineTo(0,-radius);ctx.lineTo(-7,-radius+4);ctx.closePath()
     ctx.fillStyle='#ffdd67';ctx.fill();ink(ctx,'#4b2c16',1.6);ctx.restore()
+    if(fleet.sailing())fleetArt.escort(ctx,dx,dy,small?.68:1,time)
     const sc=small ? .29 : .415
     ctx.translate(0,sc*55);ctx.scale(sc,sc);sailingShip(ctx,time,s.angle)
     ctx.restore()
@@ -315,6 +316,10 @@ const globe=(()=>{
     const ship=sailing?navigation.position(r.path,trip.progress):here
     ctx.save();ctx.translate(px(ship.x),ry(ship.y)-3)
     const sc=small ? .215 : .305
+    if(fleet.sailing()&&sailing){
+      const other=navigation.position(r.path,Math.min(1,trip.progress+.0002))
+      fleetArt.escort(ctx,other.x-ship.x,(ship.y-other.y)*stretch,small?.53:.78,reduced?0:clock)
+    }
     ctx.scale(sc,sc);vessel(ctx,0,0,reduced?0:clock,ship.left);ctx.restore()
   }
   function adjust(factor,x=w/2,y=h/2){

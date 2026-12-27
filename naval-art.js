@@ -218,6 +218,16 @@ const navalArt=(()=>{
        paint(g,x+(i?u-50:50-u),y+1+Math.sin(j)*3,2+j%8,1,j%3?'#b7edf1ab':'#ffefc4')
      }
    }
+   if(fleet.sailing())S.fleet.active.forEach((id,i)=>{
+     const x=left+(i?47:-42)
+     fleetArt.draw(g,id,x,i?130:137,.59,t)
+     if(fire&&fx.volley){
+       const a=f*2
+       const px=x+18+(right-x-25)*a
+       const py=121-a*25-65*a*(1-a)
+       disk(g,px-3,py+1,2,'#ff9b3b');disk(g,px,py,2,'#fff4ad')
+     }
+   })
    if(fire)blast(g,left+35,right-11,f*2)
    if(counter)blast(g,right-35,left+11,f*2-1)
    for(let j=0;j<50;j++){
@@ -225,5 +235,5 @@ const navalArt=(()=>{
      paint(g,x,y,13,1,'#4a7e9f');paint(g,x+6,y+1,16,1,'#142d4d')
    }
  }
- return {draw}
+ return {draw,waves,ship}
 })()

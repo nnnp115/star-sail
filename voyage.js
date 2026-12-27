@@ -26,7 +26,7 @@ const voyageUI=(()=>{
  }
  function filter(move){
    const q=$('findPort').value.toLowerCase().trim(),reg=$('region').value,k=$('kind').value
-   const routes=navigation.routes(S.port).list
+   const routes=navigation.schedule(S.port)
    ids.length=0;visible.clear()
    harbors.forEach((h,i)=>{
      if(i===S.port||reg&&h.region!==reg)return
@@ -63,7 +63,7 @@ const voyageUI=(()=>{
  function info(r){
    const p=harbors[r.id]
    return '<div class="book-title">'+icon('anchor')+p.name+'</div>'+
-    '<div class="loc">'+p.country+' · '+p.region+'</div>'+
+    '<div class="loc">'+p.country+' · '+p.region+(fleet.sailing()?' · '+(1+S.fleet.active.length)+' 艘 '+(fleet.stats().speed?'提速 '+fleet.stats().speed+'%':''):'')+'</div>'+
     '<div class="route-stat"><span>海里<b>'+r.miles+'</b></span><span>航行天数<b>'+r.days+'</b></span><span>耐久消耗<b>'+r.wear+'</b></span></div>'
  }
  function preview(r){
@@ -81,7 +81,7 @@ const voyageUI=(()=>{
    globe.frameRoute(r)
  }
  function prices(){
-   const r=navigation.routes(S.port).list[picked]
+   const r=navigation.schedule(S.port)[picked]
    const t=items.map((it,i)=>{
      const v=sellPrice(i,picked,S.day+r.days),p=price(i)
      return '<tr><td>'+it+'</td><td>'+p+'</td><td>'+v+'</td><td class="'+(v>p?'pos':'neg')+'">'+(v>p?'+':'')+(v-p)+'</td></tr>'

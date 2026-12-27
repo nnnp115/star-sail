@@ -40,6 +40,7 @@ const patrol=(()=>{
      row(btn('前往造船厂','visit:4'),btn('接下悬赏','patrol:take','primary',done||!!target()))
    show('海盗悬赏','<section id="board">'+
      '<div class="fleet-line"><span>'+icon('hull')+' 船体 '+S.hull+'　舰炮 Lv.'+(m.guns+1)+'　装甲 Lv.'+(m.armor+1)+'</span><span>胜场 '+m.wins+'　领赏 '+m.cleared.length+'/3</span></div>'+
+     (fleet.sailing()?'<div class="fl-brief">'+fleet.line()+'　每战可协同齐射一次</div>':'')+
      '<div class="warrants">'+cards+'</div>'+
      '<div class="brief"><div><strong>'+f.name+'</strong>　敌舰耐久 '+f.hp+'</div><p>'+f.clue+'</p><small>'+terms+'</small></div>'+
      '<button class="btn practice" data-act="patrol:drill">'+crossed()+' 海战演练 <small>满耐久 · 无消耗 · 不计战绩</small></button>'+orders+'</section>','paper',true)
@@ -111,15 +112,17 @@ const patrol=(()=>{
    const f=foes[b.kind],plan=f.pattern
    const key=plan[(b.turn-1)%plan.length]
    const base={shot:f.power,volley:f.power*2,guard:0,load:0,open:f.power-4,close:f.power-4}[key]
-   const harm=Math.max(0,base-3*S.guard.armor)
+   const harm=Math.max(0,base-3*S.guard.armor-fleet.stats().armor)
    const text=key==='guard'?'炮击伤害减半':key==='load'?'本轮不攻击':'预计伤害 '+harm
    return {key,harm,text:intents[key]+' · '+text}
  }
  function moves(b){
    const foe=intent(b)
-   const fire=Math.floor(([28,20,12][b.range]+S.guard.guns*5+(b.charged?16:0))*(foe.key==='guard'? .5:1))
+   const power=[28,20,12][b.range]+S.guard.guns*5+fleet.stats().guns+(b.charged?16:0)
+   const rate=foe.key==='guard'? .5:1
+   const fire=Math.floor(power*rate)
    const half=Math.floor(foe.harm/2)
-   return [
+   const orders=[
     {name:b.charged?'蓄力炮击':'舷炮射击',info:'造成 '+fire+' 伤害',hit:fire,hurt:foe.harm},
     {name:'防御装填',info:'受伤 '+Math.min(2,foe.harm)+' · 下炮 +16',hit:0,hurt:Math.min(2,foe.harm)},
     b.range?{name:'全帆逼近',info:'近一档 · 受伤 '+half,hit:0,hurt:half,step:-1}:
@@ -127,17 +130,23 @@ const patrol=(()=>{
     b.range<2?{name:'拉开距离',info:'远一档 · 受伤 '+half,hit:0,hurt:half,step:1}:
      {name:'安全撤离',info:'立即结束战斗',hit:0,hurt:0,escape:true}
    ]
+   if(fleet.sailing()){
+     const hit=Math.floor((power+S.fleet.active.length*10)*rate)
+     orders.push({name:'协同齐射',info:b.volley?'本场已用':'造成 '+hit+' 伤害 · 每战一次',hit,hurt:foe.harm,disabled:b.volley})
+   }
+   return orders
  }
  function move(i){
    const b=current()
    if(!b||b.result||fx)return
    const a=moves(b)[i],foe=intent(b)
-   if(!a)return
+   if(!a||a.disabled)return
    const lastRange=b.range
    if(a.escape)b.result='escape'
    else{
      if(i===1)b.charged=true
-     if(i===0)b.charged=false
+     if(i===0||i===4)b.charged=false
+     if(i===4)b.volley=true
      b.range+=a.step||0
      b.enemy=Math.max(0,b.enemy-a.hit)
      if(!b.enemy)b.result='win'
@@ -156,7 +165,7 @@ const patrol=(()=>{
    if(counter)note(62,.25,.08,.36,'sawtooth')
    if(!fire&&!counter)note(288,.12,.03)
    if(reduced||a.escape)return status()
-   fx={range:lastRange,start:performance.now(),length:fire||counter?770:320,fire,counter}
+   fx={volley:i===4,range:lastRange,start:performance.now(),length:fire||counter?770:320,fire,counter}
    for(const el of $('fightOrders').querySelectorAll('button'))el.disabled=true
    $('signal').textContent=a.name+'…'
  }
@@ -174,7 +183,7 @@ const patrol=(()=>{
    const gauge=(title,hp,max,side)=>'<div class="gauge '+side+'"><div><strong>'+title+'</strong><span>'+hp+' / '+max+'</span></div>'+
      '<div class="rail"><i style="width:'+100*hp/max+'%"></i></div></div>'
    $('round').textContent='第 '+b.turn+' 回合'
-   $('duelHUD').innerHTML=gauge('星帆号',b.hp,100,'ally')+'<b>'+ranges[b.range]+'</b>'+gauge(f.name,b.enemy,b.max,'foe')
+   $('duelHUD').innerHTML=gauge(fleet.title(),b.hp,100,'ally')+'<b>'+ranges[b.range]+'</b>'+gauge(f.name,b.enemy,b.max,'foe')
    if(b.result){
      const title=win?'敌舰降旗，海战获胜':loss?'船体受损，战斗失利':'成功摆脱追击'
      const loot=drill?'本次为演练，船况、金币和战绩不变。':loss?'救援船将拖你返航，耗时 2 天，最多收取 30 金币。':
@@ -185,8 +194,8 @@ const patrol=(()=>{
      if(win)chime()
    }else{
      $('report').innerHTML='<strong id="signal">敌方将'+intent(b).text+'</strong><span>'+b.log+'</span>'
-     $('fightOrders').innerHTML='<div class="tactics">'+moves(b).map((a,i)=>
-       btn('<strong><kbd>'+(i+1)+'</kbd>'+a.name+'</strong><small>'+a.info+'</small>','duel:'+i,i===0?'primary':'')).join('')+'</div>'
+     $('fightOrders').innerHTML='<div class="tactics'+(fleet.sailing()?' with-fleet':'')+'">'+moves(b).map((a,i)=>
+       btn('<strong><kbd>'+(i+1)+'</kbd>'+a.name+'</strong><small>'+a.info+'</small>','duel:'+i,i===0?'primary':i===4?'combined':'',a.disabled)).join('')+'</div>'
    }
  }
  function frame(t,force=false){
@@ -242,7 +251,7 @@ const patrol=(()=>{
      return board(selected)
    }
    if(key==='finish')return finish()
-   if(/^[0-3]$/.test(key))move(+key)
+   if(/^[0-4]$/.test(key))move(+key)
  }
  return {fresh,board,orders,action,frame,resume,settle,raider,target,current}
 })()

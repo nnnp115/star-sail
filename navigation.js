@@ -15,6 +15,7 @@ const navigation=(()=>{
     adj[u].push([v,d]);adj[v].push([u,d])
   }
   const cache=new Map()
+  const wear=days=>2*Math.min(8,days)+Math.ceil(Math.max(0,days-8)/4)
   function routes(from){
     if(cache.has(from))return cache.get(from)
     const dist=new Float64Array(points.length).fill(Infinity)
@@ -33,11 +34,21 @@ const navigation=(()=>{
     const list=harbors.map((h,i)=>{
       const miles=Math.max(i===from?0:1,Math.round(dist[i]))
       const days=from<3&&i<3?oldDays[from][i]:Math.ceil(miles/165)
-      return {id:i,miles,days,wear:2*Math.min(8,days)+Math.ceil(Math.max(0,days-8)/4)}
+      return {id:i,miles,days,wear:wear(days)}
     })
     const result={list,dist,prev}
     cache.set(from,result)
     return result
+  }
+  // 缓存中只存基础航程，编队改变后依当前航速重算天数和耐久。
+  function adjusted(r,speed){
+    if(!speed||!r.days)return r
+    const days=Math.max(1,Math.round(r.days*100/(100+speed)))
+    return {...r,days,wear:wear(days)}
+  }
+  function schedule(from){
+    const speed=fleet.stats().speed
+    return routes(from).list.map(r=>adjusted(r,speed))
   }
   function course(from,to){
     const {list,dist,prev}=routes(from)
@@ -48,7 +59,7 @@ const navigation=(()=>{
     }
     path.reverse()
     for(let i=1;i<path.length;i++)path[i].x=path[i-1].x+wrap(path[i].x-path[i-1].x)
-    return {...list[to],path}
+    return {...adjusted(list[to],fleet.stats().speed),path}
   }
   function position(path,t){
     const j=path.findIndex(p=>p.t>=t)
@@ -65,5 +76,5 @@ const navigation=(()=>{
       S.money<cost?'购粮还差 '+(cost-S.money)+' 金币，可先去码头搬货。':''
     return {...r,extra,cost,issue}
   }
-  return {routes,course,plan,position,wrap}
+  return {routes,course,plan,position,wrap,schedule}
 })()
