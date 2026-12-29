@@ -92,8 +92,8 @@ const navalArt=(()=>{
      for(const d of [-1,1])line(g,x,y,x+d*3,y+dy,'#553e5b')
    }
  }
- function ship(g,x,y,enemy,type,t,health,flash){
-   const [edge,cloth,light,dark]=enemy?palette[type]:['#cf8549','#fff2c2','#fffbdc','#954833']
+ function ship(g,x,y,enemy,type,t,health,flash,rival=-1){
+   const [edge,cloth,light,dark]=enemy&&rival>=0?['#472949',realms.nation(rival).color,'#fff0bc','#25203c']:enemy?palette[type]:['#cf8549','#fff2c2','#fffbdc','#954833']
    const ink='#20192e',trim=enemy?'#e19757':'#ffcb65',wood=enemy?'#633345':'#9d4728'
    g.save();g.translate(Math.round(x),Math.round(y));g.scale(enemy?-1:1,1)
    const r=(...a)=>paint(g,...a),l=(...a)=>line(g,...a)
@@ -108,7 +108,7 @@ const navalArt=(()=>{
      r(x-1,top-10,3,-top-7,ink);r(x,top-6,1,-top-12,wood)
      for(let i=0;i<16;i++){
        const y=top-10+(health<=0?7:0)+Math.round(1.25*Math.sin(t*4+i*.33))
-       r(x-1-i,y,1,7-(i>=11?~~((i-10)*.7):0),health<=0?'#fff4d8':enemy?'#151528':'#da3c28')
+       r(x-1-i,y,1,7-(i>=11?~~((i-10)*.7):0),health<=0?'#fff4d8':enemy&&rival>=0?cloth:enemy?'#151528':'#da3c28')
        r(x-1-i,y,1,1,health<=0?'#fffdee':enemy?'#65334a':'#ff8650')
      }
      for(let k=0;k<2;k++){
@@ -130,7 +130,14 @@ const navalArt=(()=>{
        r(x-b,y+len,2*b,1,dark)
        if(badge){
          const y0=y+~~(len*.48)
-         if(enemy){
+         if(enemy&&rival>=0){
+           for(let j=-7;j<=7;j++){
+             const w=7-Math.abs(j)
+             r(x+2-w,y0+j,w*2+1,1,dark)
+           }
+           r(x+1,y0-5,3,11,'#ffdd77');r(x-3,y0-1,11,3,'#ffdd77')
+           r(x+1,y0-1,3,3,'#ffffff')
+         }else if(enemy){
            for(const d of [-1,1]){
              l(x+2-8*d,y0-6,x+2+8*d,y0+7,'#ffe4af')
              l(x+2-8*d,y0-5,x+2+8*d,y0+8,'#ffe4af')
@@ -212,7 +219,7 @@ const navalArt=(()=>{
      const hit=target&&phase>.6?Math.sin((phase-.6)*7.85):0
      const y=117+Math.sin(t*2+i*3)*1.5+(hp<=0?5:0)
      for(let j=0;j<14;j++)paint(g,x-41+j*2+4*Math.sin(t*2+j),y+j,80-j*4,1,'#0b213db0')
-     ship(g,x+hit*7*(i?1:-1),y,i,b.kind,t,hp,hit)
+     ship(g,x+hit*7*(i?1:-1),y,i,b.kind,t,hp,hit,b.rival)
      for(let j=0;j<31;j++){
        const u=(j*11+t*16)%103
        paint(g,x+(i?u-50:50-u),y+1+Math.sin(j)*3,2+j%8,1,j%3?'#b7edf1ab':'#ffefc4')

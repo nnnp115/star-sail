@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import re
 
-version = "0.8"
+version = "0.9"
 base = Path(__file__).resolve().parent
 def read(name):
     return (base / name).read_text(encoding="utf-8")

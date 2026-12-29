@@ -135,11 +135,14 @@ with sync_playwright() as engine:
     p.evaluate("S.money=0;S.supplies=1;S.sea.extra=0")
     check("""()=>{
       for(const key in encounters.cards){
+        S.realms.flag=key==='intercept'?0:-1
         encounters.present(key)
+        if(trip.card!==key)return false
         if(!document.querySelector('#box button:enabled'))return false
         closeBox()
       }
-      return Object.keys(encounters.cards).length===12
+      S.realms.flag=-1
+      return Object.keys(encounters.cards).length===13
     }""")
     p.evaluate("encounters.present('raider')")
     click('choice:run')
@@ -152,7 +155,7 @@ with sync_playwright() as engine:
     check("!S.sea && S.port===0 && S.money===0 && S.diary[0].includes('获救返港')")
     click('map');click('free');click('helm:dock')
     check("!trip && !dialog.open")
-    print('PASS 12 events, prevention, fog duration and rescue with no gold')
+    print('PASS 13 events, prevention, fog duration and rescue with no gold')
     # A ship with the last ration spent in a foreign anchorage can still land.
     p.evaluate("act('map');act('free');Object.assign(S.sea,{x:harbors[2].x,y:harbors[2].y,miles:280});save()")
     start()

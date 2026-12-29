@@ -28,7 +28,7 @@ with sync_playwright() as engine:
     }""")
     p.reload(timeout=45000)
     p.wait_for_selector('#splash',state='detached')
-    check('S.money===464 && S.stock[0]===2 && S.stock.length===10 && load(SLOT).cost[0]===36')
+    check('S.money===464 && S.stock[0]===2 && S.stock.length===12 && load(SLOT).cost.length===12 && load(SLOT).cost[0]===36')
     if p.evaluate('!!window.STAR_ASSETS'):
         p.context.set_offline(True)
     count=p.evaluate("""()=>{

@@ -12,7 +12,9 @@ const fleetArt=(()=>{
    const [dark,base,lit,wood]=[
      ['#993a27','#ffac38','#ffe080','#ad4e25'],
      ['#125067','#20b7ae','#99f4cc','#245077'],
-     ['#7c2541','#db4340','#ff8960','#543048']
+     ['#7c2541','#db4340','#ff8960','#543048'],
+     ['#462978','#8665c9','#f1ceff','#5a3957'],
+     ['#12454b','#208d81','#8fffc2','#532f34']
    ][id]
    const r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h)}
    function rope(x,y,u,v,color=ink){
@@ -56,11 +58,18 @@ const fleetArt=(()=>{
      }
    }
    rope(9,61,43,7);rope(43,7,93,57);rope(67,66,97,54);rope(68,67,97,55,gold)
-   if(id===1){
+   if(id===1||id===3){
      rope(7,59,43,18);mast(22,26);mast(43,6)
      jib(24,30,17,29,lit);jib(45,13,32,49,base);jib(66,32,22,29,lit)
      for(let i=0;i<17;i++){r(18-i*.7,36+i,1+i*.68,1,i>13?dark:base)}
-     for(let j=0;j<10;j++)r(51+j,45+Math.sin(j*.54)*2,3,3,white)
+     if(id===3){
+       mast(66,27);jib(68,30,21,30,base);jib(25,26,15,27,base)
+       for(let j=-8;j<=8;j++){
+         const w=Math.round(6/(Math.abs(j)+1))
+         r(55-w,48+j,2*w+1,1,gold)
+       }
+       r(54,46,3,4,white)
+     }else for(let j=0;j<10;j++)r(51+j,45+Math.sin(j*.54)*2,3,3,white)
    }else{
      rope(11,57,21,22);rope(21,22,43,7);rope(43,7,68,18)
      mast(21,21);mast(68,17);mast(43,6)
@@ -68,7 +77,7 @@ const fleetArt=(()=>{
      square(43,14,11,15);square(43,33,13,23,true)
      jib(78,40,14,18,id===2?base:lit)
    }
-   const depth=[16,10,18][id],top=80-depth
+   const depth=[16,10,18,12,20][id],top=80-depth
    for(let j=0;j<depth;j++){
      const a=Math.round(8+j*.63),b=Math.round(90-j*j*.065)
      r(a,top+j,b-a,1,ink)
@@ -86,6 +95,20 @@ const fleetArt=(()=>{
      r(x,top+3,5,id===2?5:3,ink)
      r(x+1,top+4,3,1,id===2?'#8196ac':gold)
      if(id===2)r(x-2,top-3,5,3,ink)
+   }
+   if(id===4){
+     for(const [x,y] of [[21,30],[43,14],[68,25]]){
+       for(let k=2;k<12;k+=4)r(x-6,y+k,14,1,gold)
+     }
+     for(let y=0;y<13;y++){
+       const x=43+Math.round(4*Math.cos(y*.5))
+       r(x,38+y,4,1,'#b55625');r(x,37+y,3,1,gold)
+     }
+     r(46,37,7,3,gold);r(48,38,1,1,ink);r(46,35,1,2,white)
+     r(14,top+7,68,1,gold)
+     for(let x=20;x<=75;x+=8){r(x,top+9,5,4,ink);r(x,top+9,4,1,'#98b0bd')}
+     for(let k=0;k<8;k++)r(81+k,top-k,9,2,gold)
+     r(86,top-9,11,4,gold);r(92,top-8,2,1,ink)
    }
    r(16,79,59,1,ink)
    sprites[id]=c;return c

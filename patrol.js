@@ -75,7 +75,14 @@ const patrol=(()=>{
      chime();update();refit()
    }
  }
+ const adversary=b=>b.rival>=0?realms.shipName(b.rival):foes[b.kind].name
  function raider(){
+   if(trip.card==='intercept'){
+     const id=realms.rival()
+     trip.foe=realms.rank()>=3?1:0
+     return '<div class="raider-line">'+realms.name(id)+' · '+realms.shipName(id)+'　耐久 '+foes[trip.foe].hp+'　战利品 65 金币</div>'+
+        btn(crossed()+' 迎战巡舰','duel:begin','primary engage')
+   }
    if(!foes[trip.foe])trip.foe=target()?S.guard.contract:Math.min(2,Math.floor(S.guard.wins/3))
    const f=foes[trip.foe]
    const gold=target()?f.gold:[35,55,85][trip.foe]
@@ -83,11 +90,12 @@ const patrol=(()=>{
      btn(crossed()+' 迎战'+f.name,'duel:begin','primary engage')
  }
  function begin(training){
-   if(current()||(!training&&(trip?.phase!=='event'||trip.card!=='raider')))return
+   if(current()||(!training&&(trip?.phase!=='event'||!['raider','intercept'].includes(trip.card))))return
    const kind=training?selected:trip.foe,f=foes[kind]
-   const contract=!training&&S.guard.contract===kind
-   const b={kind,contract,hp:training?100:S.hull,enemy:f.hp,max:f.hp,range:f.range,turn:1,charged:false,
-     startHull:training?100:S.hull,result:'',gold:contract?f.gold:[35,55,85][kind],rep:contract?f.rep:5,
+   const rival=!training&&trip.card==='intercept'?realms.rival():-1
+   const contract=!training&&rival<0&&S.guard.contract===kind
+   const b={kind,contract,rival,hp:training?100:S.hull,enemy:f.hp,max:f.hp,range:f.range,turn:1,charged:false,
+     startHull:training?100:S.hull,result:'',gold:rival>=0?65:contract?f.gold:[35,55,85][kind],rep:contract?f.rep:5,
      log:'观察敌舰动向，选择本回合的指令。'}
    if(training)drill=b
    else{
@@ -105,7 +113,7 @@ const patrol=(()=>{
      trip={to:b.to,n:route.days,route,progress:b.progress,threshold:b.progress,phase:'battle',choice:null}
      globe.frameRoute(route);voyageUI.sailing();globe.draw()
    }
-   trip.phase='battle';trip.card='raider';trip.foe=b.kind
+   trip.phase='battle';trip.card=b.rival>=0?'intercept':'raider';trip.foe=b.kind
    fx=null;screen()
  }
  function intent(b){
@@ -170,24 +178,24 @@ const patrol=(()=>{
    $('signal').textContent=a.name+'…'
  }
  function screen(){
-   const b=current(),title=drill?'海战演练':b.contract?'悬赏追击':'遭遇海盗'
+   const b=current(),title=drill?'海战演练':b.rival>=0?'巡舰拦截':b.contract?'悬赏追击':'遭遇海盗'
    show(title,'<section id="battle"><div class="fleet-line battle-stripe"><strong>'+crossed()+title+'</strong><span id="round"></span>'+
      (drill?'<button data-act="duel:exit">退出演练 ×</button>':'<span>'+icon('gold')+' '+b.gold+' 金币</span>')+'</div>'+
-     '<div id="duelHUD"></div><canvas id="duelScene" width="480" height="154" aria-label="星帆号与'+foes[b.kind].name+'交战"></canvas>'+
+     '<div id="duelHUD"></div><canvas id="duelScene" width="480" height="154" aria-label="星帆号与'+adversary(b)+'交战"></canvas>'+
      '<div id="report" aria-live="polite"></div><div id="fightOrders"></div></section>','sail',true)
    $('heading').querySelector('.close').remove()
    status();frame(performance.now(),true)
  }
  function status(){
-   const b=current(),f=foes[b.kind],win=b.result==='win',loss=b.result==='loss'
+   const b=current(),win=b.result==='win',loss=b.result==='loss'
    const gauge=(title,hp,max,side)=>'<div class="gauge '+side+'"><div><strong>'+title+'</strong><span>'+hp+' / '+max+'</span></div>'+
      '<div class="rail"><i style="width:'+100*hp/max+'%"></i></div></div>'
    $('round').textContent='第 '+b.turn+' 回合'
-   $('duelHUD').innerHTML=gauge(fleet.title(),b.hp,100,'ally')+'<b>'+ranges[b.range]+'</b>'+gauge(f.name,b.enemy,b.max,'foe')
+   $('duelHUD').innerHTML=gauge(fleet.title(),b.hp,100,'ally')+'<b>'+ranges[b.range]+'</b>'+gauge(adversary(b),b.enemy,b.max,'foe')
    if(b.result){
      const title=win?'敌舰降旗，海战获胜':loss?'船体受损，战斗失利':'成功摆脱追击'
      const loot=drill?'本次为演练，船况、金币和战绩不变。':loss?'救援船将拖你返航，耗时 2 天，最多收取 30 金币。':
-       (win?(b.contract?'悬赏':'战利品')+' +'+b.gold+' 金币　声望 +'+b.rep+'　':'')+(b.startHull===b.hp?'船体无损':'船体耐久 −'+(b.startHull-b.hp))
+       (win?(b.contract?'悬赏':'战利品')+' +'+b.gold+' 金币　声望 +'+b.rep+(b.rival>=0?'　功勋 +2':'')+'　':'')+(b.startHull===b.hp?'船体无损':'船体耐久 −'+(b.startHull-b.hp))
      $('report').innerHTML='<strong class="'+(loss?'neg':'pos')+'">'+title+'</strong><span>'+loot+'</span>'
      $('fightOrders').innerHTML=drill?row(btn('返回悬赏','duel:exit'),btn('再练一次','duel:again','primary')):
        row(btn(loss?'请求救援':win?'领取奖励并继续':'继续航行','duel:finish','primary'))
@@ -211,17 +219,18 @@ const patrol=(()=>{
    if(!b?.result||fx||trip?.phase!=='battle')return
    const won=b.result==='win',loss=b.result==='loss'
    const reward={hull:b.hp-b.startHull,money:won?b.gold:0,rep:won?b.rep:0}
-   const msg=(won?'击败':loss?'败于':'摆脱')+foes[b.kind].name+(won?'，获得 '+b.gold+' 金币，声望 +'+b.rep:'')+(reward.hull?'，耐久 −'+(-reward.hull):'，船体无损')+'。'
+   const msg=(won?'击败':loss?'败于':'摆脱')+adversary(b)+(won?'，获得 '+b.gold+' 金币，声望 +'+b.rep:'')+(reward.hull?'，耐久 −'+(-reward.hull):'，船体无损')+'。'
    if(loss&&!S.sea)return rescue(b,msg)
    if(S.sea)settle()
-   encounters.finish('raider','fight',reward,msg)
+   encounters.finish(b.rival>=0?'intercept':'raider','fight',reward,msg)
  }
  // 自动航行在靠港前保留战果。刷新后可从战报继续，无法重复领取。
  function settle(){
    const b=S.fight
    if(!b)return
    if(b.result==='win'){
-     S.guard.wins++
+     if(b.rival>=0)realms.victory()
+     else S.guard.wins++
      if(b.contract){
        if(!S.guard.cleared.includes(b.kind))S.guard.cleared.push(b.kind)
        S.guard.contract=-1

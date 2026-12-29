@@ -285,7 +285,8 @@ const globe=(()=>{
       const active=free||!sailing&&!r&&voyageUI.matches(id)
       const radius=major?5.4:Math.min(4.6,(small?2:2.8)+zoom*.27)
       ctx.globalAlpha=!major&&!active ? .53 : 1
-      ctx.fillStyle=major?'#ffb136':active?(S.visited.includes(id)?'#83ffff':p.supply?'#8aefba':'#fff1bf'):'#708da9'
+      const tint=free?realms.hostile(id)?'#ff765c':null:voyageUI.political()?realms.nation(realms.owner(id)).color:null
+      ctx.fillStyle=tint||(major?'#ffb136':active?(S.visited.includes(id)?'#83ffff':p.supply?'#8aefba':'#fff1bf'):'#708da9')
       ctx.beginPath()
       if(p.supply){ctx.rect(x-radius,y-radius,radius*2,radius*2)}
       else ctx.arc(x,y,radius,0,Math.PI*2)
@@ -300,6 +301,16 @@ const globe=(()=>{
     if(free){
       if(s.goal>=0&&s.goal!==hover)label(s.goal,'#ffe196',true)
       for(const {id} of targets.slice())if(id!==hover&&id!==s.goal&&used.length<18&&zoom>2)label(id,'#fff3ce')
+      if(s.pursuit){
+        const d=clamp((s.pursuit-s.miles)/36,0,1)
+        const x=px(s.x),y=ry(s.y)
+        const side=x<w/2?1:-1
+        ctx.save()
+        ctx.translate(x+side*(37+d*(small?49:86)),y+(y<h/2?31:-24))
+        ctx.scale(side*.42,.42)
+        navalArt.ship(ctx,0,0,1,0,reduced?0:clock,1,0,realms.rival())
+        ctx.restore()
+      }
       captain(s,small);return
     }
     if(hover!==S.port)label(S.port,'#ffda7d',true,true)

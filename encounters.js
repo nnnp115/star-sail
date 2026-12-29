@@ -25,6 +25,8 @@ const encounters=(()=>{
       ['observe','随鲸群记录洋流',{days:1,rep:9}],['veer','绕开鲸群',{rep:2}]]],
     cask:['漂流物','一排密封木桶在右舷的海浪间浮沉。桶盖上有面包坊的印记。',[
       ['take','打捞干粮',{food:3}],['sell','转交附近渔船',{money:12}]]],
+    intercept:['敌国巡舰拦截','信号旗升起，巡舰要求你停船受检。击退巡舰可得到 2 点功勋。',[
+      ['duty','缴纳关税后通行',{money:-36}],['evade','强行突破封锁',{hull:-8}],['slip','借夜色脱身',{days:1}]]],
     raider:['桅杆上的黑旗','一艘挂着黑旗的快船正贴着风口追来。船尾的浪花越来越近。',[
       ['pay','交付通行费',{money:-18}],['run','张满风帆甩开它',{hull:-6,rep:5}],['hide','绕进背风水域',{days:1}]]]
   }
@@ -65,12 +67,13 @@ const encounters=(()=>{
     })]
   }
   function present(key){
+    if(key==='intercept'&&realms.rival()<0)key='raider'
     const [title,body,choices]=cardFor(key)
     trip.phase='event'
     trip.card=key
     if(S.sea){S.sea.pending=key;save()}
     show(title,'<canvas id="seascape" width="432" height="108" aria-hidden="true"></canvas><p>'+body+'</p>'+
-     (key==='raider'?patrol.raider():'')+options(...choices.map(([id,label,e])=>opt(label,'choice:'+id,summary(e),!available(e)))),'sail')
+     (key==='raider'||key==='intercept'?patrol.raider():'')+options(...choices.map(([id,label,e])=>opt(label,'choice:'+id,summary(e),!available(e)))),'sail')
     $('heading').querySelector('.close').remove()
     paint(key)
     note(294,.19,.055);note(392,.22,.05,.17)
@@ -118,6 +121,10 @@ const encounters=(()=>{
     for(let j=0;j<82;j++)rect(j*31%212,35+(j*7)%19,2+j%8,1,j%3?'#568ea388':'#82d2dbb0')
     if(k==='glow'||k==='phantom')for(let j=0;j<6;j++)rect(30,3+j*3,6,18-j*3,'#58dff584')
     c.save();c.translate(42,41);c.scale(.22,.22);vessel(c,0,0,0,false);c.restore()
+    if(k==='intercept'){
+      c.save();c.translate(143,43);c.scale(.38,.38)
+      navalArt.ship(c,0,0,1,0,0,1,0,realms.rival());c.restore()
+    }
     if(['rescue','raider','phantom'].includes(k)){
       c.save();c.translate(144,42);c.scale(.19,.19)
       if(k==='phantom')c.globalAlpha=.48

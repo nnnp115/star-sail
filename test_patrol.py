@@ -65,6 +65,7 @@ with sync_playwright() as engine:
     print('PASS legacy saves, practice isolation, 4 sizes, all 4 moves and boarding')
     # Accept from the governor in person, then launch a genuine manual sea pursuit.
     click('door:1');p.wait_for_function('S.room===1');click('speak')
+    p.wait_for_selector('#modal[open] [data-act="patrol:board"]')
     click('patrol:board');click('patrol:take');click('free')
     click('helm:rate3');p.keyboard.press('d')
     p.wait_for_function("S.sea.pending==='raider'")
