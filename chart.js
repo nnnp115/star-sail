@@ -292,6 +292,13 @@ const globe=(()=>{
       else ctx.arc(x,y,radius,0,Math.PI*2)
       ctx.fill();ink(ctx,'#102d40',1.3)
       ctx.globalAlpha=1
+      if(expedition.active(id)&&(active||major)){
+        ctx.beginPath()
+        for(const dx of [-1,1]){
+          ctx.moveTo(x+dx*4,y-15);ctx.lineTo(x-dx*4,y-7)
+        }
+        ink(ctx,'#48231c',4);ink(ctx,'#ffd154',2)
+      }
       if(major)marked.push({x,y})
       if(!sailing&&(r||active||id===S.port))targets.push({x,y,id})
     })

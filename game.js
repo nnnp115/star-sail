@@ -27,7 +27,7 @@ const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
 const point=(x,y)=>({x,y})
 const total=arr=>arr.reduce((a,b)=>a+b,0)
 const blank=()=>({
- version:3,realms:realms.fresh(),crew:crew.fresh(),fleet:fleet.fresh(),guard:patrol.fresh(),port:0,day:1,room:-1,player:{x:768,y:565,dir:0},
+ version:3,expedition:expedition.fresh(),realms:realms.fresh(),crew:crew.fresh(),fleet:fleet.fresh(),guard:patrol.fresh(),port:0,day:1,room:-1,player:{x:768,y:565,dir:0},
  money:500,stock:items.map(()=>0),cost:items.map(()=>0),capacity:20,supplies:12,hull:100,
  rep:0,step:0,visited:[0],voyages:0,
  diary:['第 1 天 · 星帆号停靠在晴湾港。总督正在招募船长。']
@@ -41,6 +41,7 @@ function load(key){
    if(!s.fleet)s.fleet=fleet.fresh()
    if(!s.crew)s.crew=crew.fresh()
    if(!s.realms)s.realms=realms.fresh()
+   if(!s.expedition)s.expedition=expedition.fresh()
    return s
  }catch{}
 }
@@ -101,6 +102,7 @@ function quest(){
 function hud(){
  fleetIndicator()
  $('realm-sign').innerHTML=realms.sign()
+ $('explore-sign').innerHTML=expedition.sign()
  const rank=S.rep>=100?'传奇船长':S.rep>=50?'远洋船长':S.rep>=20?'商船船长':'见习船长'
  $('shell').classList.toggle('on-hunt',!!patrol.target())
  $('captain').innerHTML=face(0)+'<div><strong>里昂·维加</strong><small><span class="level">Lv.'+(1+Math.floor(S.rep/20))+'</span>'+rank+'</small><span class="cr-link">'+(crew.debt()?'欠薪 '+crew.debt():'船员 '+crew.count()+' / 4')+'　›</span></div>'
@@ -230,6 +232,7 @@ function perform(key){
  if(key==='speak'){S.player.dir=2;talk(S.room<0?6:S.room)}
  else if(key==='dealer'&&inTavern()){S.player.dir=-1;table.open()}
  else if(key==='arcade'&&inTavern()){S.player.dir=1;arcade.open()}
+ else if(key.startsWith('explore:')){const task=key.slice(8);enter(task.startsWith('item-')?0:2);expedition.action(task)}
  else if(key==='council'){enter(1);realms.action('open')}
  else if(key==='recruit'){if(!inTavern())enter(2);crew.action('hire')}
  else if(key==='leave')leave()
@@ -340,7 +343,7 @@ function talk(i){
  const space=15-S.supplies,repair=realms.repair()
  let msg,choices
  switch(i){
- case 0:msg=S.port>=3?ports[S.port]+'的特产是'+items[harbors[S.port].special]+'，今天每箱 '+price(harbors[S.port].special)+' 金币。要带几箱出海吗？':'今天刚到了一船好货！'+['橄榄油和葡萄酒，往北运很划算。','本地的羊毛和木材，在南方很抢手。','香料和丝绸是我们港口的特产。'][S.port];choices=[opt('买卖货物','market'),opt('查看货舱','cargo')];break
+ case 0:msg=S.port>=3?ports[S.port]+'的特产是'+items[harbors[S.port].special]+'，今天每箱 '+price(harbors[S.port].special)+' 金币。要带几箱出海吗？':'今天刚到了一船好货！'+['橄榄油和葡萄酒，往北运很划算。','本地的羊毛和木材，在南方很抢手。','香料和丝绸是我们港口的特产。'][S.port];choices=[opt('买卖货物','market'),opt('宝物鉴定与出售','exp:treasures'),opt('查看货舱','cargo')];break
  case 1:{
  const job=S.step
  msg=['里昂，能替我送一封信去白松港吗？交到那里的总督手上，就能领到 120 金币。',S.port===1?'是晴湾港送来的信！快交给我吧。':'在海图中搜索白松港，记得把信交给那里的总督。','晴湾港正筹办庆典。带 3 箱香料去那里，换 260 金币的酬劳吧。','走遍晴湾、白松、琥珀三港，攒下 1200 金币。你会成为群岛最出色的商人。','三港都在传唱星帆号的故事。愿星光永远为你引路！'][job]
@@ -349,10 +352,10 @@ function talk(i){
  if(job===1&&S.port===1)choices.push(opt('交付信件','deliver','+120 金币'))
  if(job===2&&S.port===0)choices.push(opt('交付 3 箱香料','spice','+260 金币'))
  choices.push(opt('世界势力与港口投资','realm:open',realms.name(realms.flag())),opt('海盗悬赏','patrol:board',patrol.target()?.name||'可演练'),opt('查看航海日志','log'));break}
- case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('招募航海士','crew:hire','船员 '+crew.count()+' / 4'),opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('找左侧的牌手洛奇','dealer',S.table?'继续牌局':'双人对战'),opt('去右侧的游艺机','arcade','金币游戏')];break
+ case 2:msg='航海人都知道，风向会变，行情也一样。来打听消息，还是给船上添点吃的？';choices=[opt('招募航海士','crew:hire','船员 '+crew.count()+' / 4'),opt('藏宝图与探险情报','exp:rumors','免费打听'),opt('打听商路','rumor','免费'),opt('买 3 份干粮','snack','6 金币',space<3),opt('找左侧的牌手洛奇','dealer',S.table?'继续牌局':'双人对战'),opt('去右侧的游艺机','arcade','金币游戏')];break
  case 3:msg='楼上能听见潮声。睡个好觉，明天再看行情吧。住宿还送两份早餐。';choices=[opt('休息一晚','rest','8 金币'),opt('帮厨一天','work','+18 金币')];break
  case 4:msg='旗舰星帆号的耐久还有 '+S.hull+'。每次出海前都要好好检查船板。';choices=[opt('购船与编队','fleet:open','随行 '+(1+S.fleet.active.length)+' / 3 艘'),opt('战舰改装','patrol:refit','舰炮与装甲'),opt('修复船体','repair',repair?repair+' 金币':'已完好',!repair),opt('扩建旗舰货舱','expand',S.capacity<40?'加 5 格 · 160 金币':'已满级',S.capacity>=40),opt('亲手修船','patch','1 天 · +25 耐久',!repair)];break
- case 5:msg=(depotRate()===1?'这里是补给港，干粮只收半价。':'')+'航行每天消耗一份补给。出航前可以加购干粮，记得检查船体耐久。';choices=[opt('选择目的港','sail'),opt('自由航行','free','亲自掌舵'),opt('补满物资','refill',space?space*depotRate()+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
+ case 5:msg=(depotRate()===1?'这里是补给港，干粮只收半价。':'')+'航行每天消耗一份补给。出航前可以加购干粮，记得检查船体耐久。';choices=[opt('选择目的港','sail'),opt('海岸探险','exp:open',expedition.active(S.port)?'可登陆':'查看图鉴'),opt('自由航行','free','亲自掌舵'),opt('补满物资','refill',space?space*depotRate()+' 金币':'已补满',!space),opt('搬运货物一天','dockjob','+3 补给 · +10 金币')];break
  case 6:msg='我是伊芙，正在为这片海域绘图。第一次出海？先去总督府接封信，再去交易所挑几箱特产。';choices=[opt('查看海图','map'),opt('请教航行方法','help')];break
  }
  speech(i,msg,options(...choices,back))
@@ -396,7 +399,7 @@ function showSave(){
  show('航海存档','<p>当前进度　<b>'+where(S)+' · 第 '+S.day+' 天</b></p><div class="notice">手动存档<br>'+(s?where(s)+' · 第 '+s.day+' 天 · '+s.money+' 金币':'<small>暂无存档</small>')+'</div>'+options(opt(s?'覆盖手动存档':'保存当前进度','store'),opt('读取手动存档','restore','›',!s),opt('重新开始','reset'))+'<p class="dim">自动保存与手动存档分别保存在本机当前浏览器中。清除网站数据将移除存档。</p>','log')
 }
 function help(){
- show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>列国风云</b><br>在港口点右上方的势力旗帜或按 G 前往总督府。四国分别提供航速、炮击、贸易折扣或减伤。初始中立，首次效忠免费。改投他国需 80 金币，各国功勋分别保留。投入建设获得 1 点功勋，击败敌国巡舰获得 2 点。达到 2、5、10、18 点时依次升为骑士、男爵、伯爵和公爵。</p><p><b>发展港口</b><br>投资商业每级增加 3% 特产折扣，二级和三级解锁青花瓷、航海钟，货物可运到其他港口卖出。工业每级减少 10% 修船费用，二级和三级解锁星驰号、金龙号。每 10% 本国份额增加 1% 特产折扣，每次晋爵再加 2%。</p><p><b>贸易主导权</b><br>每次建设争取最多 20 个百分点，赞助商会争取 10 个百分点。份额最高的国家主导本港，同分时原主导国优先。每 30 天向初始分布回调 5 个百分点。海图点「势力」查看分布。自动航行进出敌港会遭巡舰拦截，悬赏优先。自由航行靠近敌港会被追击。可交费、避战或迎战。</p><p><b>四海同伴</b><br>在港口点击船长头像或按 C 管理船员。前往任一酒馆招募航海士，选好岗位再签约。副官减少海战伤害，炮手增强炮击，瞭望员提升航速，会计师提高卖价占买价的比例。满编四人，换岗免费。</p><p><b>成长与薪资</b><br>航行一天获得 1 经验，累计 5、15、30、50 点升级。每次靠港结算本航次薪资，拖航两天照付但无经验。按时付薪且无欠款，忠诚每天 +1，单次最多 +5。未领足薪资会降 15，欠款可在名册补发。满 90 时能力提升，低于 50 加成减半。</p><p><b>群星舰队</b><br>在港口点顶部的舰队按钮或按 F。选船后自动前往造船厂，确认才会扣款。最多两艘僚船随行，留港的船可在任意港口重新编入，出售返还六成。舰队共用货舱、补给和耐久。纵列加速，横列增强炮击，护卫减少受伤。每场海战按 5 可发动一次协同齐射，每艘僚船额外增加 10 点炮击。</p><p><b>海盗悬赏</b><br>点顶部双剑或拜访总督，选一艘敌舰免费演练。接令后可以选择自动航线或亲自出击。战胜目标可领一次赏金，脱身后仍可追击。去造船厂升级舰炮和装甲。</p><p><b>回合海战</b><br>按 1 至 4 下达常规指令，编有僚船时可按 5 协同齐射。我方先动，击败敌船即可阻止还击。防御装填可抵挡齐射，下一炮增加 16 点伤害，不可叠加。近距能接舷破防，远距可安全撤离。</p><p><b>自由航行</b><br>从海图或码头选择自由航行。用方向键、WASD 或八向舵盘改向，松开后保持航向。点海面可沿直线驶向该点，途经陆地会收帆。空格收放帆，M 标记目的港，E 靠港。雾中和无风带航速降低。</p><p><b>船务</b><br>出发港可购买远航干粮、船猫和青柠汁。每航行一天消耗一份干粮，每两天扣一点耐久。海上自动保存，遇险时可请求拖航。</p><p><b>潮汐牌局</b><br>在任一港口的酒馆，点击左侧的洛奇或他的名牌，也可以找酒馆老板带路。每局最多三轮，点选至多三张换牌，再选一张小丑牌加分，双方亮牌比分。每种小丑每局限用一次。胜利净赚所押金币，平局退还本金。临时离席后可回到任意酒馆续玩。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 列国风云　V0.9</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v0.9.html">下载单文件离线版</a>'),'log')
+ show('航海手册','<p><b>港口漫步</b><br>点地面自动走动，点招牌或门口自动进入。进屋后，点击人物交谈，点击下方门口离开。</p><p><b>键盘</b><br>WASD 或方向键移动，靠近后按 E、空格或回车互动。Esc 关闭菜单或走向出口。M 查看海图。</p><p><b>秘境寻踪</b><br>点击左下角「探险」或按 X 打开图鉴。先去酒馆打听消息，购买晴湾港藏宝图。抵达目标港后消耗 1 份补给登陆。点击石碑自动前往调查，或用方向键移动、靠近按 E。暂时离开可免费续探。在交易所鉴定文物，可留作收藏或确认出售。自由航行接近已购图的锚地时可从船务登陆。</p><p><b>列国风云</b><br>在港口点右上方的势力旗帜或按 G 前往总督府。四国分别提供航速、炮击、贸易折扣或减伤。初始中立，首次效忠免费。改投他国需 80 金币，各国功勋分别保留。投入建设获得 1 点功勋，击败敌国巡舰获得 2 点。达到 2、5、10、18 点时依次升为骑士、男爵、伯爵和公爵。</p><p><b>发展港口</b><br>投资商业每级增加 3% 特产折扣，二级和三级解锁青花瓷、航海钟，货物可运到其他港口卖出。工业每级减少 10% 修船费用，二级和三级解锁星驰号、金龙号。每 10% 本国份额增加 1% 特产折扣，每次晋爵再加 2%。</p><p><b>贸易主导权</b><br>每次建设争取最多 20 个百分点，赞助商会争取 10 个百分点。份额最高的国家主导本港，同分时原主导国优先。每 30 天向初始分布回调 5 个百分点。海图点「势力」查看分布。自动航行进出敌港会遭巡舰拦截，悬赏优先。自由航行靠近敌港会被追击。可交费、避战或迎战。</p><p><b>四海同伴</b><br>在港口点击船长头像或按 C 管理船员。前往任一酒馆招募航海士，选好岗位再签约。副官减少海战伤害，炮手增强炮击，瞭望员提升航速，会计师提高卖价占买价的比例。满编四人，换岗免费。</p><p><b>成长与薪资</b><br>航行一天获得 1 经验，累计 5、15、30、50 点升级。每次靠港结算本航次薪资，拖航两天照付但无经验。按时付薪且无欠款，忠诚每天 +1，单次最多 +5。未领足薪资会降 15，欠款可在名册补发。满 90 时能力提升，低于 50 加成减半。</p><p><b>群星舰队</b><br>在港口点顶部的舰队按钮或按 F。选船后自动前往造船厂，确认才会扣款。最多两艘僚船随行，留港的船可在任意港口重新编入，出售返还六成。舰队共用货舱、补给和耐久。纵列加速，横列增强炮击，护卫减少受伤。每场海战按 5 可发动一次协同齐射，每艘僚船额外增加 10 点炮击。</p><p><b>海盗悬赏</b><br>点顶部双剑或拜访总督，选一艘敌舰免费演练。接令后可以选择自动航线或亲自出击。战胜目标可领一次赏金，脱身后仍可追击。去造船厂升级舰炮和装甲。</p><p><b>回合海战</b><br>按 1 至 4 下达常规指令，编有僚船时可按 5 协同齐射。我方先动，击败敌船即可阻止还击。防御装填可抵挡齐射，下一炮增加 16 点伤害，不可叠加。近距能接舷破防，远距可安全撤离。</p><p><b>自由航行</b><br>从海图或码头选择自由航行。用方向键、WASD 或八向舵盘改向，松开后保持航向。点海面可沿直线驶向该点，途经陆地会收帆。空格收放帆，M 标记目的港，E 靠港。雾中和无风带航速降低。</p><p><b>船务</b><br>出发港可购买远航干粮、船猫和青柠汁。每航行一天消耗一份干粮，每两天扣一点耐久。海上自动保存，遇险时可请求拖航。</p><p><b>潮汐牌局</b><br>在任一港口的酒馆，点击左侧的洛奇或他的名牌，也可以找酒馆老板带路。每局最多三轮，点选至多三张换牌，再选一张小丑牌加分，双方亮牌比分。每种小丑每局限用一次。胜利净赚所押金币，平局退还本金。临时离席后可回到任意酒馆续玩。</p><p><b>酒馆游艺机</b><br>点击酒馆右侧的机器，或靠近它按 E。可选老虎机、骰宝和轮盘，使用船长的游戏金币。每局在下注时结算，结果保存在日志中。</p><p><b>世界海图</b><br>拖动看海图，用滚轮、双指或加减键缩放。点击港口或在名录中搜索港名、国家或地区，选港后可比较货价。第一次到访群岛外的港口额外获得 3 声望。港名采用古今通称，地区沿用现代地理名称。</p><p><b>第一次出海</b><br>去总督府接信，再去交易所买几箱橄榄油。点「出航」，选白松港。到港后去交易所卖货，再到总督府交信。</p><p><b>船只与补给</b><br>每天消耗 1 份补给。远航可在启程时加购干粮，补给港半价。航程、耐久消耗与购粮费用在海图中预览。</p>'+row(btn('继续冒险','close','primary'))+'<p class="dim">星帆物语 · 秘境寻踪　V1.0</p>'+(window.STAR_ASSETS?'':'<a download href="star-sail-v1.0.html">下载单文件离线版</a>'),'log')
 }
 function confirmLoad(key){
  if(key==='store'&&!load(SLOT))return storeGame()
@@ -459,6 +462,7 @@ function act(key){
  case 'cargo':cargo();break
  case 'fleet':fleet.action(val);break
  case 'realm':realms.action(val);break
+ case 'exp':expedition.action(val);break
  case 'crew':crew.action(val);break
  case 'log':log();break
  case 'help':help();break
@@ -514,6 +518,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog&&!patrol.current()&&!['
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return
  if(dialog.open){
+   if($('trail'))return expedition.key(e)
    if($('tideTable')&&!e.repeat)table.key(e)
    if($('battle')&&/^[1-5]$/.test(e.key)&&!e.repeat)patrol.action(String(+e.key-1))
    return
@@ -532,6 +537,7 @@ window.addEventListener('keydown',e=>{
  return
  }
  if(trip){if(trip.phase==='map'&&e.target.tagName!=='INPUT'&&['+','=','-'].includes(k))globe.control(k==='-'?'minus':'plus');return}
+ if(k==='x'&&!e.repeat)return expedition.action('open')
  if(k==='g'&&!e.repeat)return realms.action('open')
  if(k==='c'&&!e.repeat)return crew.action('open')
  if(k==='f'&&!e.repeat)return fleet.action('open')
@@ -575,6 +581,7 @@ function render(dt){
 function frame(t){
  const dt=Math.min(.05,(t-lastFrame)/1000);lastFrame=t
  if(!document.hidden&&!dialog.open){clock+=dt;step(dt);render(dt)}
+ else if(!document.hidden&&dialog.open&&$('trail'))expedition.frame(t)
  else if(!document.hidden&&dialog.open&&patrol.current())patrol.frame(t)
  else if(!document.hidden&&dialog.open&&!reduced&&$('fl-sea'))fleetArt.frame($('fl-sea'),t/1000)
  requestAnimationFrame(frame)

@@ -75,7 +75,7 @@ const voyageUI=(()=>{
  }
  function info(r){
    const p=harbors[r.id]
-   return '<div class="book-title">'+icon('anchor')+p.name+'</div>'+
+   return '<div class="book-title">'+icon('anchor')+p.name+expedition.hintAt(r.id)+'</div>'+
     '<div class="loc">'+p.country+' · '+p.region+(fleet.sailing()||crew.bonus(2)?' · '+(1+S.fleet.active.length)+' 艘 '+(fleet.stats().speed?'提速 '+fleet.stats().speed+'%':''):'')+'</div>'+
     '<div class="route-stat"><span>海里<b>'+r.miles+'</b></span><span>航行天数<b>'+r.days+'</b></span><span>耐久消耗<b>'+r.wear+'</b></span></div>'
  }
@@ -174,7 +174,7 @@ function arrive(){
  const text=(first&&to>=3?'首次到访':'抵达')+ports[to]+' · '+route.miles+' 海里 · '+food+' 天'
  entry(text+'。'+(route.cost?'途中补给支出 '+route.cost+' 金币。':''))
  const pay=crew.settle(food)
- trip=null;voyageUI.close();scene();update();toast(text+pay);chime()
+ trip=null;voyageUI.close();scene();update();toast(text+pay+expedition.hintAt(S.port));chime()
 }
 // 航行时报告最近的锚地，使用跨换日线的经差。
 function reportPosition(){

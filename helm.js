@@ -167,12 +167,12 @@ const helm=(()=>{
    const text=(rescue?'获救返港 · ':first?'首次到访':'靠泊')+ports[i]+' · '+Math.round(s.miles)+' 海里 · '+s.days+' 天'
    if(s.miles>0||rescue)entry(text)
    const pay=crew.settle(s.days,rescue?2:0)
-   exitSea();scene();update();toast(text+pay);chime()
+   exitSea();scene();update();toast(text+pay+expedition.hintAt(S.port));chime()
  }
  function menu(){
    const s=S.sea
    halt('',true)
-   const home=nearest(s).dock===S.port,price=depotRate()
+   const at=nearest(s).dock,home=at===S.port,price=depotRate()
    const cost=Math.min(30,S.money)
    const gear=home?'<div class="dim">出发港整备 · 剩余远航干粮靠港时原价退回</div>'+
     options(opt('加装 10 份干粮','helm:pack',10*price+' 金币',fuel()>110||S.money<10*price),
@@ -180,7 +180,7 @@ const helm=(()=>{
      opt('青柠汁 × 1','helm:lime','8 金币 · 防治坏血病',S.money<8||S.lime>=9)):''
    const status=S.hull<20&&home?'耐久低于 20，靠港后请去造船厂修船。':!fuel()?'干粮耗尽，请补充干粮或靠港。':'点海面直航，碰到海岸会收帆。距锚地 22 海里内可按 E 靠港。'
    show(fleet.title()+' · 船务','<div class="notice">金币 '+S.money+'　补给 '+fuel()+'　耐久 '+S.hull+'<br>船猫 '+(S.cat?'在船':'无')+'　青柠汁 '+(S.lime||0)+'　出海 '+s.days+' 天'+(crew.wages()?'<br>船员日薪 '+crew.wages()+' 金币 · 预计靠港支付 '+crew.wages()*(s.days+Number(s.part>1e-8))+' 金币':'')+(fleet.sailing()?'<br>'+fleet.line():'')+'</div><p class="dim">'+status+'</p>'+gear+
-    options(opt('查看航海记录','helm:log'),home?opt('靠回'+ports[S.port],'helm:dock'):opt('请求拖回'+ports[S.port],'helm:rescue','最多 '+cost+' 金币 · 2 天'),opt('回到甲板','helm:close')),'sail')
+    options(expedition.active(at)?opt('登陆探险','helm:explore',ports[at]):'',opt('查看航海记录','helm:log'),home?opt('靠回'+ports[S.port],'helm:dock'):opt('请求拖回'+ports[S.port],'helm:rescue','最多 '+cost+' 金币 · 2 天'),opt('回到甲板','helm:close')),'sail')
    save()
  }
  function distress(forced=false){
@@ -243,6 +243,11 @@ const helm=(()=>{
    if(key==='log')return show('航海记录','<div class="entries">'+S.diary.map(m=>'<p>'+m+'</p>').join('')+'</div>'+row(btn('返回船务','helm:menu')),'log')
    if(key==='pin')return pins()
    if(key==='rescue')return distress(true)
+   if(key==='explore'){
+     const target=expedition.active(nearest(s).dock)
+     if(target){land(target.at);if(!trip)expedition.action('land-'+target.id)}
+     return
+   }
    if(key==='dock'){
      const i=nearest(s).dock
      if(i>=0)land(i);else message('靠近港口至 22 海里内才能停靠')
@@ -311,7 +316,7 @@ const helm=(()=>{
    $('resources').innerHTML=icon('gold')+S.money+icon('supply')+fuel()+icon('hull')+S.hull
    $('chartDay').textContent='第 '+S.day+' 天'
    $('deckNote').textContent=s.pursuit?realms.name(realms.rival())+'巡舰追击 · 距拦截 '+Math.ceil(Math.max(0,s.pursuit-s.miles))+' 海里':notice&&clock<noticeTime?notice:
-     s.fog?'浓雾 · 能见度降低':s.slow?'减速航行中':dock>=0&&!s.moving?'已在'+ports[dock]+'锚地，可按 E 靠港':
+     s.fog?'浓雾 · 能见度降低':s.slow?'减速航行中':dock>=0&&!s.moving?expedition.active(dock)?'已在'+ports[dock]+'锚地 · 船务可登陆探险':'已在'+ports[dock]+'锚地，可按 E 靠港':
      fuel()<=3?'补给仅剩 '+fuel()+' 份，请尽快靠港':
      s.hunt&&patrol.target()?'追击'+patrol.target().name+' · 约 '+Math.ceil(Math.max(0,s.hunt-s.miles))+' 海里':s.aim&&s.moving?'直航中 · 注意前方海岸':s.moving?'出海 '+s.days+' 天 · 保持航向':'轻触海面或舵盘继续航行'
    paintAt=clock+.14

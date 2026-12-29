@@ -1005,3 +1005,65 @@ dialog.wide:has(#rl-panel){width:min(830px,97vw,max(675px,109svh))}
  #fl-panel:has(.fl-3,.fl-4) .fl-list{gap:.18em}
  #fl-panel:has(.fl-3,.fl-4) .fl-card{padding:.23em .4em}
 }
+
+/* V1.0 · 秘境寻踪 */
+#explore-sign{position:absolute;bottom:3%;left:1.9%;font-size:clamp(11px,1.78cqw,21px);font-weight:700;padding:.26em .7em;height:2.55em;color:#ffdf9a;background:linear-gradient(#205452,#0b2535);border:1px solid #eec679;box-shadow:0 0 0 2px #402b21,inset 0 0 0 2px #0e2232,0 4px #100e1c66;border-radius:4px}
+#explore-sign span{color:#96f4d9;font-size:.87em}
+#explore-sign:hover{background:#21666a}
+#modal.wide:has(#exp-panel){width:min(780px,97vw)}
+#box:has(#exp-panel){padding:clamp(11px,1.6vw,20px);max-height:96svh;background:radial-gradient(ellipse at 20% 0,#1b4155,transparent 65%),#0a2030}
+#box:has(#exp-panel) h2{margin:0 0 .64em;padding-bottom:.52em}
+#exp-panel img{display:block;image-rendering:pixelated;width:100%;height:auto}
+.xp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1vw,11px)}
+.xp-card{position:relative;display:block;border:1px solid #547685;box-shadow:0 2px 0 #05141d;overflow:hidden;border-radius:4px;background:linear-gradient(#1d4456,#102a3d);font-size:.94em}
+.xp-card span{display:block;line-height:1.9}
+.xp-card em{position:absolute;left:0;top:0;padding:.12em .5em;border-bottom-right-radius:4px;font-size:.8em;font-style:normal;background:#082137ed;color:var(--gold)}
+#exp-panel .xp-card img{opacity:.83}
+.xp-card.found,.xp-card.mapped,.xp-card:hover{border-color:var(--gold);color:var(--gold);background:#244456}
+#exp-panel .xp-card:is(.found,.mapped,:hover) img{opacity:1}
+.xp-card.found em{background:#ffc568;color:#372017}
+.xp-card.mapped em{background:#8ff0d4;color:#11343c}
+.xp-rank,.xp-bar,#xp-clue{display:flex;align-items:center;gap:1em}
+.xp-rank{margin-bottom:.8em;color:var(--sub);font-size:.95em}
+.xp-rank strong,.xp-bar .btn:last-child,#xp-clue small{margin-left:auto}
+.xp-rank strong{color:var(--aqua)}
+.xp-rank .ico{width:1.18em;height:auto}
+.xp-tip{padding:.56em .75em;margin:.8em 0;background:#071b2b;box-shadow:inset 3px 0 #daa959;color:#f8d28a;font-size:.9em}
+.xp-hero,#trail{border:1px solid #e2ac60;box-shadow:0 0 0 2px #081923;margin-bottom:.95em;border-radius:3px;overflow:hidden}
+.xp-leads{display:grid;gap:.6em;margin:.9em 0}
+.xp-leads button{padding:.4em .7em .4em .4em;border:1px solid #426479;text-align:left;background:#102637;gap:.85em;border-radius:4px}
+.xp-leads button:hover{border-color:var(--gold);background:#203d4a}
+#exp-panel .xp-leads img{width:28%;border-radius:2px}
+.xp-leads span{margin-right:auto}
+.xp-leads small{display:block}
+#exp-panel .row .btn{padding:.55em .3em}
+#trail{display:block;width:100%;height:auto;image-rendering:pixelated;outline:none;touch-action:manipulation;cursor:crosshair}
+#xp-clue{margin-bottom:.85em}
+#box #xp-clue small{color:var(--aqua)}
+#xp-clue button{border:1px solid #729591;color:var(--aqua);padding:.08em .6em;font-size:.88em;border-radius:4px}
+#xp-clue button:hover{background:#254758}
+.xp-bar .btn{min-width:7em}
+.xp-bar small{margin-left:auto}
+@media(max-width:680px){
+ #explore-sign{font-size:clamp(10px,2.5cqw,15px);height:2.25em;padding:.19em .54em}
+ #modal:has(#exp-panel){font-size:14px}
+ .xp-card{font-size:clamp(11px,3vw,14px)}
+ .xp-card span{padding:.16em 0}
+ .xp-card em{font-size:10px;padding:0 .28em}
+ .xp-rank,#xp-clue,.xp-bar,.xp-leads button{gap:.46em}
+ .xp-rank{flex-wrap:wrap}
+ #xp-clue{flex-wrap:wrap;margin-bottom:.5em}
+ #box #xp-clue small{font-size:12px;order:3}
+ #xp-clue button{margin-left:auto}
+ #xp-clue span{font-size:13px}
+ .xp-bar .btn{min-width:0;white-space:nowrap;padding:.5em .76em}
+ .xp-bar small{font-size:.82em;text-align:center}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #modal.wide:has(#trail){width:min(97vw,calc(157svh - 110px))}
+ #box:has(#trail){padding:8px}
+ #box:has(#trail) h2{display:none}
+ #xp-clue{margin-bottom:.35em}
+ #trail{margin-bottom:.4em}
+ .xp-bar .btn{min-height:2em;padding:.25em .7em}
+}
