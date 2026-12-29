@@ -63,17 +63,19 @@ const voyageUI=(()=>{
  function info(r){
    const p=harbors[r.id]
    return '<div class="book-title">'+icon('anchor')+p.name+'</div>'+
-    '<div class="loc">'+p.country+' · '+p.region+(fleet.sailing()?' · '+(1+S.fleet.active.length)+' 艘 '+(fleet.stats().speed?'提速 '+fleet.stats().speed+'%':''):'')+'</div>'+
+    '<div class="loc">'+p.country+' · '+p.region+(fleet.sailing()||crew.bonus(2)?' · '+(1+S.fleet.active.length)+' 艘 '+(fleet.stats().speed?'提速 '+fleet.stats().speed+'%':''):'')+'</div>'+
     '<div class="route-stat"><span>海里<b>'+r.miles+'</b></span><span>航行天数<b>'+r.days+'</b></span><span>耐久消耗<b>'+r.wear+'</b></span></div>'
  }
  function preview(r){
-   const p=harbors[r.id]
+   const p=harbors[r.id],pay=crew.wages()*r.days,short=S.money<r.cost+pay
    picked=r.id
    $('book').hidden=true;$('passage').hidden=false
    $('passage').innerHTML='<button class="reselect" data-act="close">‹　重选目的港</button>'+info(r)+
      '<div class="products">'+(S.visited.includes(r.id)?'已到访':'未到访')+'　当地特产 · <b>'+items[p.special]+'</b>'+(p.supply?'<br>补给港 · 干粮半价':'')+'</div>'+
      '<div class="manifest"><div>所需补给 <b>'+r.days+' 份</b></div><div>船上现有 <b>'+S.supplies+' 份</b></div>'+
+     (pay?'<div>预计到港薪资 <b'+(short?' class="neg"':'')+'>−'+pay+' 金币</b></div>':'')+
      (r.extra?'<div>加购 '+r.extra+' 份 <b>−'+r.cost+' 金币</b></div>':'')+'</div>'+
+     (pay&&short&&!r.issue?'<div class="caution">按当前余额估算，靠港时可能欠薪，船员忠诚度会下降。</div>':'')+
      (r.issue?'<div class="caution">'+r.issue+'</div>':'<div class="description">'+(patrol.target()?'途中将遭遇悬赏目标「'+patrol.target().name+'」。':r.days>=15?'远航装载额外干粮，预留一天应急补给。':'如遇风浪，绕行将多消耗一天补给。')+'</div>')+
      '<div class="ship-actions">'+btn('比较货价','atlas:prices')+btn('标记并自由航行','free')+
      (r.issue?btn('回港整备','backmap','primary'):btn(icon('sail')+(r.cost?'购粮并自动航行':'自动航行'),'depart','primary'))+'</div>'
@@ -152,7 +154,8 @@ function arrive(){
  S.player={x:756,y:744,dir:2};S.room=-1
  const text=(first&&to>=3?'首次到访':'抵达')+ports[to]+' · '+route.miles+' 海里 · '+food+' 天'
  entry(text+'。'+(route.cost?'途中补给支出 '+route.cost+' 金币。':''))
- trip=null;voyageUI.close();scene();update();toast(text);chime()
+ const pay=crew.settle(food)
+ trip=null;voyageUI.close();scene();update();toast(text+pay);chime()
 }
 // 航行时报告最近的锚地，使用跨换日线的经差。
 function reportPosition(){

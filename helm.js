@@ -166,7 +166,8 @@ const helm=(()=>{
    S.port=i;S.player={x:756,y:744,dir:2};S.room=-1
    const text=(rescue?'获救返港 · ':first?'首次到访':'靠泊')+ports[i]+' · '+Math.round(s.miles)+' 海里 · '+s.days+' 天'
    if(s.miles>0||rescue)entry(text)
-   exitSea();scene();update();toast(text);chime()
+   const pay=crew.settle(s.days,rescue?2:0)
+   exitSea();scene();update();toast(text+pay);chime()
  }
  function menu(){
    const s=S.sea
@@ -178,7 +179,7 @@ const helm=(()=>{
      opt('领养船猫','helm:cat',S.cat?'已在船上':'40 金币 · 预防鼠患',S.cat||S.money<40),
      opt('青柠汁 × 1','helm:lime','8 金币 · 防治坏血病',S.money<8||S.lime>=9)):''
    const status=S.hull<20&&home?'耐久低于 20，靠港后请去造船厂修船。':!fuel()?'干粮耗尽，请补充干粮或靠港。':'点海面直航，碰到海岸会收帆。距锚地 22 海里内可按 E 靠港。'
-   show(fleet.title()+' · 船务','<div class="notice">金币 '+S.money+'　补给 '+fuel()+'　耐久 '+S.hull+'<br>船猫 '+(S.cat?'在船':'无')+'　青柠汁 '+(S.lime||0)+'　出海 '+s.days+' 天'+(fleet.sailing()?'<br>'+fleet.line():'')+'</div><p class="dim">'+status+'</p>'+gear+
+   show(fleet.title()+' · 船务','<div class="notice">金币 '+S.money+'　补给 '+fuel()+'　耐久 '+S.hull+'<br>船猫 '+(S.cat?'在船':'无')+'　青柠汁 '+(S.lime||0)+'　出海 '+s.days+' 天'+(crew.wages()?'<br>船员日薪 '+crew.wages()+' 金币 · 预计靠港支付 '+crew.wages()*(s.days+Number(s.part>1e-8))+' 金币':'')+(fleet.sailing()?'<br>'+fleet.line():'')+'</div><p class="dim">'+status+'</p>'+gear+
     options(opt('查看航海记录','helm:log'),home?opt('靠回'+ports[S.port],'helm:dock'):opt('请求拖回'+ports[S.port],'helm:rescue','最多 '+cost+' 金币 · 2 天'),opt('回到甲板','helm:close')),'sail')
    save()
  }

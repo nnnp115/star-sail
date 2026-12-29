@@ -239,8 +239,9 @@ const patrol=(()=>{
    S.money-=charge;S.day+=days+2
    entry(msg+'救援船拖回'+ports[S.port]+'，拖航费 '+charge+' 金币，途中购粮 '+food+' 金币。')
    S.room=-1;S.player={x:756,y:744,dir:2}
+   const pay=crew.settle(days+2,2)
    settle();closeBox();trip=null;voyageUI.close();scene();update()
-   toast('获救返港 · 请先到造船厂修船')
+   toast('获救返港 · 请先到造船厂修船'+pay)
  }
  function action(key){
    if(key==='begin')return begin(false)

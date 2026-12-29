@@ -21,7 +21,7 @@ const fleet=(()=>{
      speed+=ships[i].speed||0
      guns+=ships[i].guns||0
    }
-   return {hold,speed,guns,armor:formation.armor||0}
+   return {hold,speed:speed+crew.bonus(2),guns:guns+crew.bonus(1),armor:(formation.armor||0)+crew.bonus(0)}
  }
  const capacity=()=>stats().hold
  const sailing=()=>S.fleet.active.length>0

@@ -56,9 +56,9 @@ nav button:hover,.btn:hover:not(:disabled),#quest:hover{border-color:#eabd70;bac
 .banner button{color:var(--gold)}
 @keyframes bob{to{transform:translateY(-5px)}}
 #panel{display:flex;flex-direction:column;padding:1.7cqw 1.64cqw;gap:1.1cqw;background:linear-gradient(145deg,#172e44,#0c2034 64%,#0d1c30);font-size:clamp(12px,1.28cqw,19px);justify-content:space-between}
-#captain{display:flex;align-items:center;gap:1.18cqw}
+#captain{display:flex;align-items:center;gap:1.18cqw;justify-content:flex-start;text-align:left;line-height:1.35}
 .portrait{display:inline-block;flex:none;width:6.7cqw;aspect-ratio:1;background-size:400% 200%;background-origin:border-box;background-color:#051225;border:2px solid #e1b265;box-shadow:0 0 0 2px #070f1e,0 0 0 3px #805a31;image-rendering:pixelated;border-radius:2px}
-#captain strong{display:block;color:#fff1ce;font-size:1.29em;letter-spacing:.04em;margin-bottom:.38em;font-family:var(--serif)}
+#captain strong{display:block;color:#fff1ce;font-size:1.29em;letter-spacing:.04em;margin-bottom:.15em;font-family:var(--serif)}
 #captain small{color:#9bcbc9;display:flex;align-items:center;font-size:.83em;gap:.55em}
 .level{color:var(--gold);font:700 1.1em Georgia,serif}
 #stats{display:grid;flex:1;grid-template-rows:repeat(4,1fr);border-top:1px solid #395168;border-bottom:1px solid #395168;padding:.56cqw .25cqw;position:relative}
@@ -776,4 +776,117 @@ dialog.wide:has(#fl-panel){width:min(826px,97vw,max(656px,106svh))}
 @media(min-width:356px) and (max-width:500px){
  nav [data-act="fleet:open"]{width:auto;padding:0 .52em}
  nav [data-act="fleet:open"] span{display:inline}
+}
+
+/* 四海同伴 */
+.cr-link{display:inline-block;margin-top:.32em;padding:.15em .7em;border:1px solid #508587;border-radius:4px;color:#a9fae6;background:#123e4d;font-size:.86em;font-weight:600;white-space:nowrap}
+#captain:hover .cr-link{border-color:#ffd892;color:#ffdfaa}
+#captain:hover .portrait{border-color:#ffeda9}
+.cr-sign{background:#184853;color:#e8fff0}
+.cr-sign:after{display:none}
+dialog.wide:has(#crew-panel){width:min(848px,97vw,max(670px,108svh))}
+#box:has(#crew-panel){padding:clamp(11px,2.2svh,22px);font-size:clamp(14px,2svh,18px);max-height:95svh;background:linear-gradient(142deg,#1a3950,#10233b 57%,#0d1c30)}
+#box:has(#crew-panel) #heading{border:none;margin-bottom:.66em;padding:0}
+#box:has(#crew-panel) .close{margin-left:.34em}
+.cr-tabs,.cr-grid,.cr-options{display:grid;gap:.76em}
+.cr-tabs,.cr-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cr-tabs{margin-bottom:.9em;border-bottom:1px solid #496278;color:#b8ccda;gap:0}
+.cr-tabs button{padding:.52em .1em;border-bottom:2px solid transparent;font-weight:600;letter-spacing:.07em}
+.cr-tabs [aria-pressed=true]{color:#ffe19b;border-color:#f0af59;background:linear-gradient(0deg,#bf964f2b,transparent)}
+.cr-tabs button:hover{color:var(--gold)}
+.cr-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cr-recruits{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cr-card{display:flex;flex-direction:column;gap:.38em;padding:.63em;border:1px solid #627688;border-radius:5px;box-shadow:inset 0 0 0 2px #07182c,0 3px 5px #071829;background:linear-gradient(165deg,#22445c,#10273e);text-align:center}
+.cr-card.empty{border-color:#3e596f;background:#0b2034;color:#a3bbcd}
+.cr-job,.cr-name,.cr-ledger,.cr-option,.cr-progress span{display:flex;align-items:center}
+.cr-job{justify-content:center;font-weight:bold;gap:.44em;color:#ffe0a6}
+.cr-icon{display:block;image-rendering:pixelated;width:1.65em;aspect-ratio:1}
+.cr-image,.cr-vacancy{background:#071a2e;position:relative;border:1px solid #c49b5c;border-radius:3px;overflow:hidden;box-shadow:0 2px #071726;aspect-ratio:1}
+.cr-face{display:block;width:100%;image-rendering:pixelated}
+.cr-level{position:absolute;right:.3em;bottom:.3em;border:1px solid #ad8651;color:#ffe19f;background:#102033e8;border-radius:3px;padding:.16em .4em;font:bold .92em Georgia,serif}
+.cr-vacancy{display:grid;place-items:center;background:radial-gradient(#203d55 0,#0d2136 69%);border-color:#31485c}
+.cr-vacancy .cr-icon{width:55%;opacity:.68}
+.cr-filler{flex:1}
+.cr-card strong,.cr-name strong{font:bold 1.32em/1.4 var(--serif);letter-spacing:.05em}
+.cr-effect{font-weight:600;color:var(--aqua);white-space:nowrap}
+.cr-progress{font-size:.86em}
+.cr-progress span,.cr-name,.cr-ledger{justify-content:space-between}
+.cr-progress span{color:#bfd7e4}
+.cr-meter{display:block;border-radius:2px;overflow:hidden;background:#061422;height:.4em;margin:.18em 0 .44em;box-shadow:0 1px #415d70}
+.cr-meter i{display:block;background:linear-gradient(90deg,#ca8137,#ffe18d);height:100%}
+.cr-meter:last-child i{background:linear-gradient(90deg,#1d9ca6,#85f9cb)}
+.cr-ledger{margin-top:.96em;padding:.48em .85em;border-block:1px solid #37536a;background:#0a1f34}
+#crew-panel .btn{padding:.36em .54em;min-height:2.5em;font-size:1em}
+.cr-card .btn{width:100%;margin-top:auto}
+.cr-recruits .cr-job{justify-content:flex-start;border-top:1px solid #3e5d74;padding-top:.46em;font-size:.97em}
+.cr-recruits .cr-effect,.cr-option .cr-effect{margin-left:auto}
+#crew-panel q{display:block;quotes:'「' '」';line-height:1.62;font-size:.94em;text-align:left;color:#d0e0e9}
+.cr-recruits small{margin-top:auto}
+#box .cr-name small{margin:0}
+.cr-recruits .btn{margin:0}
+.cr-info+.row{margin-top:.68em}
+.cr-info{color:#c2d9e5;line-height:1.65;text-align:center;font-size:.92em;margin-top:1em}
+.cr-detail{display:grid;grid-template-columns:30% minmax(0,1fr);gap:1.4em;padding-block:1.1em;border-block:1px solid #48637a}
+.cr-detail .cr-info{text-align:left}
+.cr-detail q{margin:.5em 0 1.2em}
+.cr-detail .cr-name strong{font-size:1.6em}
+.cr-detail .cr-progress{margin-top:.8em;font-size:1em}
+.cr-options{gap:.58em}
+.cr-option{text-align:left;justify-content:start;gap:.47em;border:1px solid #4a6378;border-radius:4px;padding:.67em;background:#11283e;box-shadow:inset 0 0 0 2px #091a2c}
+.cr-option[aria-pressed=true]{border-color:#60e7cc;background:linear-gradient(#1d5360,#103d49)}
+.cr-option:hover:enabled{border-color:var(--gold)}
+#box .cr-option small{display:block;font-size:.85em}
+.manifest b.neg,#crew-panel .neg{color:#ffaf91}
+@media(max-width:650px){
+ #box:has(#crew-panel){padding:.83em;font-size:clamp(12px,3.37vw,16px)}
+ #box:has(#crew-panel) #heading{font-size:1.19em;letter-spacing:.03em;gap:.25em}
+ .cr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.62em}
+ .cr-tabs{margin-bottom:.7em}
+ .cr-card{display:grid;grid-template-columns:49% minmax(0,1fr);gap:.26em .38em;padding:.53em;align-items:center;align-content:start}
+ .cr-job,.cr-card .btn,.cr-card .cr-progress,.cr-filler{grid-column:1/-1}
+ .cr-card>.cr-image,.cr-vacancy{grid-column:1;grid-row:2/5}
+ .cr-card strong{font-size:1.13em}
+ .cr-card .cr-level{font-size:.8em}
+ .cr-grid:not(.cr-recruits) .cr-level{bottom:0;right:0;font-size:.76em;padding:.1em .25em}
+ .cr-card .cr-effect,#box .cr-card>small,.cr-card>.neg{font-size:.85em}
+ .cr-grid:not(.cr-recruits) .cr-card>small,.cr-grid:not(.cr-recruits) .cr-card>.neg{grid-area:4/2}
+ .cr-progress{font-size:.89em;margin-top:.14em}
+ .cr-meter{margin:.06em 0 .25em}
+ .cr-filler{min-height:3.45em}
+ .cr-card.empty .btn{grid-row:6}
+ .cr-ledger{padding:.45em;font-size:.91em}
+ .cr-recruits{grid-template-columns:1fr}
+ .cr-recruits .cr-card{grid-template-columns:35% 1fr 1.55fr;gap:.2em .58em;padding:.53em}
+ .cr-recruits .cr-image{grid-row:1/5}
+ .cr-recruits .cr-name,.cr-recruits .cr-job,.cr-recruits q{grid-column:2/-1}
+ .cr-recruits .cr-job{padding-top:.18em}
+ .cr-recruits .cr-job .cr-effect{font-size:1em}
+ .cr-recruits q{font-size:.86em;line-height:1.4}
+ .cr-recruits small{margin:auto 0}
+ .cr-recruits .btn{grid-column:3}
+ #crew-panel .cr-recruits .btn{font-size:.94em;padding:.25em;gap:.1em}
+ .cr-detail{display:block;padding:.62em 0}
+ .cr-detail>div:first-child{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:1.1em}
+ .cr-detail .cr-progress{margin:0}
+ .cr-detail .cr-meter{height:.53em;margin:.36em 0 .75em}
+ .cr-detail .cr-name{margin-top:.5em}
+ .cr-detail q{margin:.3em 0 .68em}
+ .cr-option{padding:.54em .38em;font-size:.95em;gap:.24em}
+ .cr-option .cr-icon{width:1.45em}
+ .cr-option .cr-effect{font-size:.9em}
+ .cr-info{margin-top:.7em}
+ .cr-grid:not(.cr-recruits) .cr-card{line-height:1.35}
+ .cr-grid:not(.cr-recruits) .cr-card .btn{min-height:2.32em}
+}
+@media(max-height:520px) and (min-width:651px){
+ #box:has(#crew-panel){font-size:clamp(11px,3.1svh,14px);padding:.75em}
+ #box:has(#crew-panel) #heading{margin-bottom:.23em}
+ .cr-card{gap:.14em;padding:.45em}
+ .cr-tabs button{padding:.2em}
+ .cr-tabs,.cr-ledger,.cr-info{margin:.35em 0}
+ .cr-meter{margin:0}
+ .cr-card .cr-image,.cr-vacancy{height:25svh;align-self:center}
+ .cr-detail{grid-template-columns:26% 1fr;padding:.4em 0}
+ .cr-recruits .cr-job{padding-top:.2em}
+ .cr-recruits .cr-image{height:32svh}
 }
