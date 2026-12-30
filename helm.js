@@ -73,7 +73,7 @@ const helm=(()=>{
    const s=S.sea
    if(!s)return
    s.moving=false;held.clear()
-   if(!keep)s.aim=null
+   if(!keep){s.aim=null;s.watch.pilot=null}
    if(text)message(text)
    paintAt=0
  }
@@ -92,6 +92,7 @@ const helm=(()=>{
  }
  function enterSea(){
    const s=S.sea
+   flotilla.init(s)
    closeBox();stop()
    s.moving=false
    trip={phase:'free',manual:true}
@@ -166,8 +167,9 @@ const helm=(()=>{
    S.port=i;S.player={x:756,y:744,dir:2};S.room=-1
    const text=(rescue?'获救返港 · ':first?'首次到访':'靠泊')+ports[i]+' · '+Math.round(s.miles)+' 海里 · '+s.days+' 天'
    if(s.miles>0||rescue)entry(text)
+   const result=flotilla.dock(s,i,rescue)
    const pay=crew.settle(s.days,rescue?2:0)
-   exitSea();scene();update();toast(text+pay+expedition.hintAt(S.port));chime()
+   exitSea();scene();update();toast(text+result+pay+expedition.hintAt(S.port));chime()
  }
  function menu(){
    const s=S.sea
@@ -180,7 +182,7 @@ const helm=(()=>{
      opt('青柠汁 × 1','helm:lime','8 金币 · 防治坏血病',S.money<8||S.lime>=9)):''
    const status=S.hull<20&&home?'耐久低于 20，靠港后请去造船厂修船。':!fuel()?'干粮耗尽，请补充干粮或靠港。':'点海面直航，碰到海岸会收帆。距锚地 22 海里内可按 E 靠港。'
    show(fleet.title()+' · 船务','<div class="notice">金币 '+S.money+'　补给 '+fuel()+'　耐久 '+S.hull+'<br>船猫 '+(S.cat?'在船':'无')+'　青柠汁 '+(S.lime||0)+'　出海 '+s.days+' 天'+(crew.wages()?'<br>船员日薪 '+crew.wages()+' 金币 · 预计靠港支付 '+crew.wages()*(s.days+Number(s.part>1e-8))+' 金币':'')+(fleet.sailing()?'<br>'+fleet.line():'')+'</div><p class="dim">'+status+'</p>'+gear+
-    options(expedition.active(at)?opt('登陆探险','helm:explore',ports[at]):'',opt('查看航海记录','helm:log'),home?opt('靠回'+ports[S.port],'helm:dock'):opt('请求拖回'+ports[S.port],'helm:rescue','最多 '+cost+' 金币 · 2 天'),opt('回到甲板','helm:close')),'sail')
+    options(opt('船队瞭望','watch:open',s.watch.escort?'护航中':'交涉与追踪'),expedition.active(at)?opt('登陆探险','helm:explore',ports[at]):'',opt('查看航海记录','helm:log'),home?opt('靠回'+ports[S.port],'helm:dock'):opt('请求拖回'+ports[S.port],'helm:rescue','最多 '+cost+' 金币 · 2 天'),opt('回到甲板','helm:close')),'sail')
    save()
  }
  function distress(forced=false){
@@ -213,10 +215,14 @@ const helm=(()=>{
    }
    $('pinSearch').oninput=populate;populate()
  }
- function directionTo(angle,aim=null){
+ function autopilot(){
+   directionTo(S.sea.angle,S.sea.aim,true);save()
+ }
+ function directionTo(angle,aim=null,keep=false){
    const s=S.sea
    if(!fuel()||!S.hull){if(dock>=0)return menu();return distress()}
    if(S.hull<20&&dock===S.port&&!s.miles)return menu()
+   if(!keep)s.watch.pilot=null
    s.angle=(angle+360)%360;s.moving=true;s.aim=aim
    notice='';paintAt=0;globe.followShip()
  }
@@ -254,7 +260,7 @@ const helm=(()=>{
      return
    }
    if(['pack','cat','lime'].includes(key))return shop(key)
-   if(key==='toggle')s.moving?halt('已收帆',true):directionTo(s.angle,s.aim)
+   if(key==='toggle')s.moving?halt('已收帆',true):directionTo(s.angle,s.aim,true)
    if(key.startsWith('rate'))s.rate=Number(key.slice(4))
    if(key.startsWith('turn'))directionTo(Number(key.slice(4))*45)
    if(key.startsWith('goal')||key==='unpin'){
@@ -265,6 +271,7 @@ const helm=(()=>{
    refresh();save()
  }
  function keyboard(k){
+   if(k==='v')return flotilla.actions('open')
    if(k===' '||k==='escape'||k==='e'||k==='m'||k==='enter'){
      action(k===' '?'toggle':k==='escape'?'menu':k==='m'?'pin':'dock')
      return
@@ -276,8 +283,9 @@ const helm=(()=>{
    const dx=has('d','arrowright')-has('a','arrowleft'),dy=has('w','arrowup')-has('s','arrowdown')
    if(dx||dy)directionTo(Math.atan2(dx,dy)/rad)
  }
- function resolve(key,e,text){
+ function resolve(key,e,text,id,battleResult){
    const s=S.sea
+   text+=flotilla.resolve(key,id,battleResult)
    if(key==='intercept'){s.intercepted=true;s.pursuit=0}
    if(key==='raider')s.hunt=patrol.target()?s.miles+180:0
    s.pending=null;s.previous=key;S.lastEncounter=key;trip.phase='free'
@@ -315,7 +323,9 @@ const helm=(()=>{
    $('origin').innerHTML=icon('sail')+' '+Math.round(s.miles)+' 海里'
    $('resources').innerHTML=icon('gold')+S.money+icon('supply')+fuel()+icon('hull')+S.hull
    $('chartDay').textContent='第 '+S.day+' 天'
-   $('deckNote').textContent=s.pursuit?realms.name(realms.rival())+'巡舰追击 · 距拦截 '+Math.ceil(Math.max(0,s.pursuit-s.miles))+' 海里':notice&&clock<noticeTime?notice:
+   $('watch-sea').textContent=(s.watch.escort?'护航中':s.watch.pilot!==null?'追踪中':'船队瞭望')+(s.watch.protect?' · 护航旗':'')
+   const order=flotilla.status(s)
+   $('deckNote').textContent=s.pursuit?realms.name(realms.rival())+'巡舰追击 · 距拦截 '+Math.ceil(Math.max(0,s.pursuit-s.miles))+' 海里':notice&&clock<noticeTime?notice:order?order:
      s.fog?'浓雾 · 能见度降低':s.slow?'减速航行中':dock>=0&&!s.moving?expedition.active(dock)?'已在'+ports[dock]+'锚地 · 船务可登陆探险':'已在'+ports[dock]+'锚地，可按 E 靠港':
      fuel()<=3?'补给仅剩 '+fuel()+' 份，请尽快靠港':
      s.hunt&&patrol.target()?'追击'+patrol.target().name+' · 约 '+Math.ceil(Math.max(0,s.hunt-s.miles))+' 海里':s.aim&&s.moving?'直航中 · 注意前方海岸':s.moving?'出海 '+s.days+' 天 · 保持航向':'轻触海面或舵盘继续航行'
@@ -323,6 +333,8 @@ const helm=(()=>{
  }
  function advance(dt){
    const s=S.sea
+   flotilla.steer(s)
+   if(!s.moving)return
    if(s.aim)s.angle=offset(s,s.aim).angle
    const speed=weather(s).speed
    const remaining=s.aim?offset(s,s.aim).miles:Infinity
@@ -342,7 +354,7 @@ const helm=(()=>{
    const near=nearest(s),arrived=near.dock
    if(arrived!==dock){
      dock=arrived;paintAt=0
-     if(dock>=0){
+     if(dock>=0&&(s.watch.pilot===null||s.watch.pilot===3&&dock===s.watch.escort.to)){
        halt('进入'+ports[dock]+'锚地，按 E 靠港');chime();save()
      }
    }
@@ -351,9 +363,10 @@ const helm=(()=>{
      if(dock<0)distress()
      return
    }
-   if(remaining<=distance+.01&&s.moving){halt('已到达指定海面');save()}
+   if(flotilla.advance(s,near))return
+   if(remaining<=distance+.01&&s.moving&&s.watch.pilot===null){halt('已到达指定海面');save()}
    // 一次出海至多一次巡舰拦截。港内和悬赏追击时不触发。
-   if(!s.intercepted&&!s.pursuit&&dock<0&&!patrol.target()&&near.best<130&&realms.hostile(near.id)){
+   if(!s.intercepted&&!s.pursuit&&dock<0&&!(s.watch.pilot===2&&s.watch.navy===realms.rival())&&!patrol.target()&&near.best<130&&realms.hostile(near.id)){
      s.pursuit=s.miles+36;paintAt=0;save()
    }
    if(s.pursuit&&s.miles>=s.pursuit&&dock<0){
@@ -364,6 +377,7 @@ const helm=(()=>{
    if(!s.pursuit&&(chase||s.miles>=s.next)&&dock<0){
      s.next=s.miles+350+Math.random()*480
      const key=chase?'raider':encounters.choose(s,s.days,s.previous)
+     if(!chase&&key==='raider'&&!patrol.target()&&flotilla.flag(s.watch))return
      halt('',true);refresh();encounters.present(key)
    }
  }
@@ -378,5 +392,5 @@ const helm=(()=>{
    if(s.moving&&performance.now()-lastSave>1500)save()
    globe.draw()
  }
- return {start,enterSea,exitSea,message,action,aim,keyboard,release:k=>held.delete(k),pause,resolve,tick,weather}
+ return {autopilot,start,enterSea,exitSea,message,action,aim,keyboard,release:k=>held.delete(k),pause,resolve,tick,weather}
 })()

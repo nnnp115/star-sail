@@ -69,10 +69,11 @@ const encounters=(()=>{
   function present(key){
     if(key==='intercept'&&realms.rival()<0)key='raider'
     const [title,body,choices]=cardFor(key)
+    const escort=key==='raider'&&S.sea?.watch?.escort
     trip.phase='event'
     trip.card=key
     if(S.sea){S.sea.pending=key;save()}
-    show(title,'<canvas id="seascape" width="432" height="108" aria-hidden="true"></canvas><p>'+body+'</p>'+
+    show(title,'<canvas id="seascape" width="432" height="108" aria-hidden="true"></canvas><p>'+body+'</p>'+(escort?'<div class="notice">保护商船！战胜海盗或缴费可以保全商船，逃跑、战败或绕行会中断护航。</div>':'')+
      (key==='raider'||key==='intercept'?patrol.raider():'')+options(...choices.map(([id,label,e])=>opt(label,'choice:'+id,summary(e),!available(e)))),'sail')
     $('heading').querySelector('.close').remove()
     paint(key)
@@ -87,11 +88,11 @@ const encounters=(()=>{
     const result=title+' · '+label+'，'+summary(e)
     finish(key,id,e,result)
   }
-  function finish(key,id,e,result){
+  function finish(key,id,e,result,battleResult){
     closeBox()
     trip.card=null;trip.foe=null
     if(S.sea){
-      helm.resolve(key,e,result)
+      helm.resolve(key,e,result,id,battleResult)
     }else{
       trip.lastEncounter=key
       trip.choice=id

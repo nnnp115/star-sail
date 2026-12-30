@@ -96,7 +96,7 @@ const patrol=(()=>{
    const contract=!training&&rival<0&&S.guard.contract===kind
    const b={kind,contract,rival,hp:training?100:S.hull,enemy:f.hp,max:f.hp,range:f.range,turn:1,charged:false,
      startHull:training?100:S.hull,result:'',gold:rival>=0?65:contract?f.gold:[35,55,85][kind],rep:contract?f.rep:5,
-     log:'观察敌舰动向，选择本回合的指令。'}
+     log:'全帆逼近到近距后，可按 B 登船白刃战。'}
    if(training)drill=b
    else{
      if(!trip.manual){b.to=trip.to;b.progress=trip.progress}
@@ -178,6 +178,7 @@ const patrol=(()=>{
    $('signal').textContent=a.name+'…'
  }
  function screen(){
+   if(current()?.melee)return boarding.open(current())
    const b=current(),title=drill?'海战演练':b.rival>=0?'巡舰拦截':b.contract?'悬赏追击':'遭遇海盗'
    show(title,'<section id="battle"><div class="fleet-line battle-stripe"><strong>'+crossed()+title+'</strong><span id="round"></span>'+
      (drill?'<button data-act="duel:exit">退出演练 ×</button>':'<span>'+icon('gold')+' '+b.gold+' 金币</span>')+'</div>'+
@@ -191,9 +192,9 @@ const patrol=(()=>{
    const gauge=(title,hp,max,side)=>'<div class="gauge '+side+'"><div><strong>'+title+'</strong><span>'+hp+' / '+max+'</span></div>'+
      '<div class="rail"><i style="width:'+100*hp/max+'%"></i></div></div>'
    $('round').textContent='第 '+b.turn+' 回合'
-   $('duelHUD').innerHTML=gauge(fleet.title(),b.hp,100,'ally')+'<b>'+ranges[b.range]+'</b>'+gauge(adversary(b),b.enemy,b.max,'foe')
+   $('duelHUD').innerHTML=gauge(fleet.title(),b.hp,100,'ally')+(b.range===0&&!b.result&&!b.boarded?'<button id="boardNow" data-act="duel:board" title="登船白刃战 (B)">登船白刃战</button>':'<b>'+ranges[b.range]+'</b>')+gauge(adversary(b),b.enemy,b.max,'foe')
    if(b.result){
-     const title=win?'敌舰降旗，海战获胜':loss?'船体受损，战斗失利':'成功摆脱追击'
+     const title=win?b.captured?'白刃战获胜，已含夺旗奖励':'敌舰降旗，海战获胜':loss?'船体受损，战斗失利':'成功摆脱追击'
      const loot=drill?'本次为演练，船况、金币和战绩不变。':loss?'救援船将拖你返航，耗时 2 天，最多收取 30 金币。':
        (win?(b.contract?'悬赏':'战利品')+' +'+b.gold+' 金币　声望 +'+b.rep+(b.rival>=0?'　功勋 +2':'')+'　':'')+(b.startHull===b.hp?'船体无损':'船体耐久 −'+(b.startHull-b.hp))
      $('report').innerHTML='<strong class="'+(loss?'neg':'pos')+'">'+title+'</strong><span>'+loot+'</span>'
@@ -207,6 +208,7 @@ const patrol=(()=>{
    }
  }
  function frame(t,force=false){
+   if(current()?.melee)return boarding.frame(t,current(),force)
    const canvas=$('duelScene'),b=current()
    if(!canvas||!b||!dialog.open)return
    if(fx&&t-fx.start>=fx.length){fx=null;status();force=true}
@@ -222,13 +224,14 @@ const patrol=(()=>{
    const msg=(won?'击败':loss?'败于':'摆脱')+adversary(b)+(won?'，获得 '+b.gold+' 金币，声望 +'+b.rep:'')+(reward.hull?'，耐久 −'+(-reward.hull):'，船体无损')+'。'
    if(loss&&!S.sea)return rescue(b,msg)
    if(S.sea)settle()
-   encounters.finish(b.rival>=0?'intercept':'raider','fight',reward,msg)
+   encounters.finish(b.rival>=0?'intercept':'raider','fight',reward,msg,b.result)
  }
  // 自动航行在靠港前保留战果。刷新后可从战报继续，无法重复领取。
  function settle(){
    const b=S.fight
    if(!b)return
    if(b.result==='win'){
+     if(b.captured)S.maritime.boardings++
      if(b.rival>=0)realms.victory()
      else S.guard.wins++
      if(b.contract){
@@ -260,8 +263,10 @@ const patrol=(()=>{
      if(key==='again')return begin(true)
      return board(selected)
    }
+   if(current().melee)return boarding.action(current(),key,screen)
+   if(key==='board'&&!fx)return boarding.begin(current())
    if(key==='finish')return finish()
    if(/^[0-4]$/.test(key))move(+key)
  }
- return {fresh,board,orders,action,frame,resume,settle,raider,target,current}
+ return {fresh,board,orders,action,frame,resume,settle,raider,target,current,pirateName:i=>foes[i].name}
 })()

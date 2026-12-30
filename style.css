@@ -1067,3 +1067,60 @@ dialog.wide:has(#rl-panel){width:min(830px,97vw,max(675px,109svh))}
  #trail{margin-bottom:.4em}
  .xp-bar .btn{min-height:2em;padding:.25em .7em}
 }
+
+/* V1.1 · 船队瞭望与白刃战 */
+#watch-sign,#watch-sea{position:absolute;font-size:clamp(11px,1.78cqw,21px);font-weight:700;padding:.26em .7em;height:2.55em;background:linear-gradient(#344c6c,#122339);color:#ffdf9a;border:1px solid #eec679;box-shadow:0 0 0 2px #402b21,inset 0 0 0 2px #0e2232,0 4px #100e1c66;border-radius:4px}
+#watch-sign{right:1.9%;bottom:3%}
+#watch-sea{display:none;top:3%;left:1.9%;font-size:clamp(11px,1.18cqw,17px);background:linear-gradient(#234f56,#122837)}
+#watch-sea:before{content:"✦";color:var(--aqua)}
+.manual #watch-sea{display:flex}
+#watch-sign:hover,#watch-sea:hover{background:#26506c}
+#modal.wide:has(#watch){width:min(840px,97vw)}
+#box:has(#watch){background:linear-gradient(145deg,#1b4357,#122236 55%,#0a1827);max-height:95svh;padding:clamp(13px,1.75vw,24px)}
+#watch img{width:100%;display:block;height:auto;image-rendering:pixelated}
+.wt-head{display:flex;justify-content:space-between;align-items:center;gap:.3em;color:var(--sub);font-size:.95em}
+.wt-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8em;margin:.88em 0}
+.wt-card,.wt-hero{background:#0e2036;border:1px solid #577086;box-shadow:inset 0 0 0 2px #091a24,0 3px 0 #061220;border-radius:5px;overflow:hidden}
+.wt-card{display:block;line-height:1.5;transition:border-color .14s}
+.wt-card:hover:enabled{border-color:#ffcc72;filter:brightness(1.12)}
+.wt-card>span{display:flex;flex-direction:column;gap:.18em;padding:.64em .32em;border-top:1px solid #aa8444}
+#box .wt-card small{color:var(--aqua);font-size:.8em}
+#box .wt-card.wt-1 small{color:#ff9d87}
+#box .wt-card.wt-2 small{color:#a2d2ff}
+.wt-card strong{color:var(--gold);font:700 1.22em var(--serif);letter-spacing:.12em}
+.wt-card span span{color:#dbe6eb;font-size:.9em}
+.wt-hero{border-color:#bb945c;margin:0 0 .8em}
+.wt-note{background:#091d2c;color:#9fe1d1;border-left:3px solid #daa858;font-size:.91em;padding:.58em .72em;margin:0 0 .9em}
+#watch .options{gap:.45em}
+#watch .options .btn{padding:.47em .7em}
+#swordDeck{width:100%;display:block;image-rendering:pixelated}
+#boardNow{align-self:center;min-height:2.9em;background:linear-gradient(#ffcf70,#da8638);color:#321a0d;border:1px solid #ffedb4;box-shadow:inset 0 0 0 2px #99542a,0 2px #051622;border-radius:4px;font-weight:bold}
+#boardNow:hover{filter:brightness(1.15)}
+@media(max-width:680px){
+ #watch-sign{font-size:clamp(10px,2.5cqw,15px);height:2.25em;padding:.19em .54em}
+ .wt-cards{grid-template-columns:1fr;gap:.55em}
+ .wt-card{display:flex;justify-content:flex-start}
+ #watch .wt-card img{width:40%;align-self:stretch;object-fit:cover}
+ .wt-card>span{border:0;padding:.5em .1em;text-align:left;gap:.13em}
+ .wt-card strong{font-size:1.11em}
+ #watch{font-size:14px}
+ #watch .wt-head{font-size:.87em}
+ #boardNow{font-size:0;min-height:36px}
+ #boardNow:before{content:"登船";font-size:12px;padding:.63em 0}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #swordDeck{max-height:43svh;object-fit:contain}
+ #boardNow{font-size:11px}
+ #boardNow:before{display:none}
+ #watch .wt-hero img{max-height:30svh;object-fit:cover}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #box:has(.wt-cards){padding:9px 15px;font-size:clamp(11px,3.25svh,14px)}
+ #box:has(.wt-cards) h2{margin-bottom:.38em;padding-bottom:.35em}
+ #box #watch .wt-card img{height:26svh;object-fit:cover}
+ .wt-cards{grid-template-columns:repeat(3,minmax(0,1fr));margin:.48em 0}
+ .wt-card{display:block}
+ .wt-card>span{text-align:center;gap:0;padding:.36em .18em}
+ #box #watch .wt-card img{width:100%}
+ #box #watch p.dim{margin:.45em 0}
+}

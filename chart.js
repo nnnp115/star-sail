@@ -306,6 +306,7 @@ const globe=(()=>{
     if(hover>=0&&!sailing)label(hover,'#fff4c6',true)
     if(r&&r.id!==hover)label(r.id,'#ffe098',true)
     if(free){
+      flotilla.paint(ctx,px,ry,w,h,used)
       if(s.goal>=0&&s.goal!==hover)label(s.goal,'#ffe196',true)
       for(const {id} of targets.slice())if(id!==hover&&id!==s.goal&&used.length<18&&zoom>2)label(id,'#fff3ce')
       if(s.pursuit){
@@ -367,7 +368,7 @@ const globe=(()=>{
     if(!interactive())return
     const p=pos(e),old=fingers.get(e.pointerId)
     if(!old){
-      hover=near(p,10);canvas.style.cursor=hover<0?'grab':'pointer';return
+      hover=near(p,10);canvas.style.cursor=hover>=0||trip.manual&&flotilla.hit(p)>=0?'pointer':'grab';return
     }
     fingers.set(e.pointerId,p)
     if(!dragging&&Math.hypot(origin.x-p.x,origin.y-p.y)<5)return
@@ -384,6 +385,8 @@ const globe=(()=>{
     if(!fingers.delete(e.pointerId)||dragging||!interactive())return
     const p=pos(e),id=near(p,e.pointerType==='touch'?17:11)
     if(trip.manual){
+      const boat=flotilla.hit(p)
+      if(boat>=0&&id<0)return flotilla.actions('see'+boat)
       helm.aim({x:wrap(cx+(p.x-w/2)/scale),y:cy-(p.y-h/2)/scale/stretch},id);return
     }
     if(id>=0)destination(id)
